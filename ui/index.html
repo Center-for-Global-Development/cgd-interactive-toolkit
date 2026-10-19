@@ -529,10 +529,12 @@ CGD.ui.tooltip.hide();</code></pre>
   <section id="using">
     <h2>Using it</h2>
     <div class="notes-list">
-      <p>Once tagged, an interactive would load a pinned version from jsDelivr, which serves straight from this public repo:</p>
-      <pre class="demo__code" style="border-radius:10px"><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Center-for-Global-Development/cgd-interactive-toolkit@ui-v0.1.0/ui/cgd-ui.min.css"&gt;
-&lt;script src="https://cdn.jsdelivr.net/gh/Center-for-Global-Development/cgd-interactive-toolkit@ui-v0.1.0/ui/cgd-ui.min.js" defer&gt;&lt;/script&gt;</code></pre>
-      <p>A pinned version never changes under a published embed; new work picks up new versions. See <code>ui/README.md</code> for the rules agents should follow.</p>
+      <p>Each interactive keeps <strong>its own copy</strong> of a tagged release in <code>shared/cgd-ui/</code> and links to it locally. Nothing links to this repo, so no published embed depends on it staying online and unchanged. From the interactive's repo root:</p>
+      <pre class="demo__code" style="border-radius:10px"><code>V=ui-v0.1.0; mkdir -p shared/cgd-ui &amp;&amp; for f in cgd-ui.css cgd-ui.js; do curl -fsSL "https://raw.githubusercontent.com/Center-for-Global-Development/cgd-interactive-toolkit/$V/ui/$f" -o "shared/cgd-ui/$f"; done &amp;&amp; echo "$V" &gt; shared/cgd-ui/VERSION</code></pre>
+      <pre class="demo__code" style="border-radius:10px; margin-top:8px"><code>&lt;link rel="stylesheet" href="shared/cgd-ui/cgd-ui.css"&gt;
+...
+&lt;script src="shared/cgd-ui/cgd-ui.js"&gt;&lt;/script&gt;</code></pre>
+      <p><strong>Never edit the copied files.</strong> Put overrides in the project's own CSS, and report anything the library can't do. Comms checks at handoff that the copy matches its release. The check command and the release rules are in <code>ui/README.md</code>.</p>
     </div>
   </section>
 

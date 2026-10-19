@@ -12,20 +12,42 @@ There's no build step. Native HTML elements do the keyboard and screen-reader wo
 
 ## Using it
 
-When tagged, load a pinned version from jsDelivr. It serves files straight from this repo and minifies on request:
+**Copy the files into your project. Don't link to them here.** Every interactive keeps its own copy of a tagged release in `shared/cgd-ui/`. That way no published embed depends on this repo staying online, unchanged and correctly tagged. A mistake here can't take every past interactive down at once.
+
+From the root of the interactive's repo, copy a release (here `ui-v0.1.0`):
+
+```bash
+V=ui-v0.1.0; mkdir -p shared/cgd-ui && for f in cgd-ui.css cgd-ui.js; do curl -fsSL "https://raw.githubusercontent.com/Center-for-Global-Development/cgd-interactive-toolkit/$V/ui/$f" -o "shared/cgd-ui/$f"; done && echo "$V" > shared/cgd-ui/VERSION
+```
+
+Then link the local copies:
 
 ```html
 <link rel="stylesheet" href="https://use.typekit.net/ymp6ujv.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Center-for-Global-Development/cgd-interactive-toolkit@ui-v0.1.0/ui/cgd-ui.min.css">
+<link rel="stylesheet" href="shared/cgd-ui/cgd-ui.css">
 ...
-<script src="https://cdn.jsdelivr.net/gh/Center-for-Global-Development/cgd-interactive-toolkit@ui-v0.1.0/ui/cgd-ui.min.js"></script>
+<script src="shared/cgd-ui/cgd-ui.js"></script>
 ```
 
 Load the script at the end of `<body>`. It enhances the page on load. If your code adds controls later, call `CGD.ui.init(container)`.
 
-Always pin a version tag (`@ui-v0.1.0`), never a branch. A pinned version never changes under a published embed, and new interactives pick up new versions. To have no external dependency at all, copy the two files into the project's `shared/` folder instead.
+**Never edit the files in `shared/cgd-ui/`.** Put overrides in the project's own CSS (see the rules below). If the library can't do something, report it so it can be fixed in a new release. A vendored copy edited in place no longer matches any release, and nobody can tell what's in it.
+
+To check that a project's copy still matches its release, which comms does at handoff:
+
+```bash
+V=$(cat shared/cgd-ui/VERSION); for f in cgd-ui.css cgd-ui.js; do curl -fsSL "https://raw.githubusercontent.com/Center-for-Global-Development/cgd-interactive-toolkit/$V/ui/$f" | cmp -s - "shared/cgd-ui/$f" && echo "$f matches $V" || echo "$f DIFFERS from $V"; done
+```
+
+The release is also written at the top of each file and is available as `CGD.ui.version` in the browser console.
+
+To upgrade, run the copy command with the newer tag and re-test. Old interactives stay on whatever release they shipped with; that's intended.
 
 Keep the iframe reset and resize script from the [coding standard](../interactive-coding-standard.md). This library doesn't replace them.
+
+### Releasing
+
+Releases are git tags named `ui-vMAJOR.MINOR.PATCH`. Before tagging, update the version line in both files' header comments and `version` in `cgd-ui.js`. **Never move or delete a tag once it's pushed.** Fix mistakes in a new release instead, because projects check their copies against the tag.
 
 ## Components
 
@@ -54,9 +76,9 @@ Lay a row of filters out with `.cgd-controls`. Put each control in a `.cgd-field
 
 If you are an LLM building a CGD interactive, follow these:
 
-1. Load `cgd-ui.css` and `cgd-ui.js`. Use the components above for every control they cover. Don't write your own slider, toggle, select, country picker, tooltip or legend styles.
+1. Copy `cgd-ui.css` and `cgd-ui.js` from a tagged release into `shared/cgd-ui/` with the command above, and link the local copies. Never link to this repo or a CDN copy of it. Use the components above for every control they cover. Don't write your own slider, toggle, select, country picker, tooltip or legend styles.
 2. Start from the markup in `index.html`. Copy the example, don't reinvent its structure.
-3. Don't restyle `cgd-` classes in the figure's own CSS. If something doesn't fit, change a token on the figure's root (for example `--cgd-control-h`) and note why in the README. If a token can't do it, flag it to comms; that's a gap in the library, not something to patch locally.
+3. Never edit the files in `shared/cgd-ui/`. Don't restyle `cgd-` classes in the figure's own CSS either. If something doesn't fit, change a token on the figure's root (for example `--cgd-control-h`) and note why in the README. If a token can't do it, flag it to comms; that's a gap in the library, not something to patch locally.
 4. Never use `!important` against the library.
 5. Chart marks (bars, lines, axes, map shapes) are the figure's own CSS. Use the palette arrays in `cgd-brand-reference.md`.
 6. Wire tooltips to focus as well as hover, and give focusable chart marks an `aria-label`.

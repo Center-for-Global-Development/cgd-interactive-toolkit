@@ -1,8 +1,12 @@
-/* CGD UI — behaviours for cgd-ui.css.                       DRAFT v0.1
+/* CGD UI — behaviours for cgd-ui.css.                       DRAFT
+ * Version: 0.1.0 (pre-release)
+ *
+ * Vendored copy: do not edit. Override in your project's own CSS, and report
+ * gaps to comms. https://github.com/Center-for-Global-Development/cgd-interactive-toolkit/tree/main/ui
  *
  * No dependencies, no build step. Load it at the end of <body>:
  *
- *   <script src=".../cgd-ui.js"></script>
+ *   <script src="shared/cgd-ui/cgd-ui.js"></script>
  *
  * On DOMContentLoaded it enhances everything already on the page. If your
  * code adds controls later, call CGD.ui.init(container) on the new markup;

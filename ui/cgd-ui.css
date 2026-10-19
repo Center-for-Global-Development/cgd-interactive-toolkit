@@ -1,4 +1,8 @@
-/* CGD UI — shared controls for CGD interactives.            DRAFT v0.1
+/* CGD UI — shared controls for CGD interactives.            DRAFT
+ * Version: 0.1.0 (pre-release)
+ *
+ * Vendored copy: do not edit. Override in your project's own CSS, and report
+ * gaps to comms. https://github.com/Center-for-Global-Development/cgd-interactive-toolkit/tree/main/ui
  *
  * One stylesheet, no build step. Link it, then use the cgd- classes on plain
  * HTML elements. Native elements do the keyboard and screen-reader work; this
