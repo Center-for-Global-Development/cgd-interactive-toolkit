@@ -1,0 +1,1044 @@
+/* CGD UI — shared controls for CGD interactives.            DRAFT v0.1
+ *
+ * One stylesheet, no build step. Link it, then use the cgd- classes on plain
+ * HTML elements. Native elements do the keyboard and screen-reader work; this
+ * file only makes them look like CGD. cgd-ui.js adds the few behaviours CSS
+ * cannot (searchable picker, two-handle range, slider fill, tooltips).
+ *
+ * House values are taken from the Bilateral Remittances Matrix figures
+ * (shared/cgd-figure.css in that repo), which had already worked out a
+ * consistent control height, pill bank and focus treatment across twelve
+ * figures. Where this file departs from them it says so.
+ *
+ * Rules for this file:
+ *   - Every selector is a cgd- class, or wrapped in :where() so it carries zero
+ *     specificity. A figure can always override with a plain class selector;
+ *     nothing here uses !important.
+ *   - Colours come from the CGD palette. The one derived value (--cgd-ui-tint)
+ *     is marked.
+ *   - Sizes are tokens. A figure that needs a denser or larger set changes the
+ *     tokens on its own root, not the component rules.
+ */
+
+/* ================================================================ tokens */
+
+:root {
+  /* Brand palette — same names as cgd-brand-reference.md */
+  --cgd-teal: #0B4C5B;
+  --cgd-gold: #FFB52C;
+  --cgd-teal-gray: #85A5AD;
+  --cgd-light-teal: #006970;
+  --cgd-cream: #F3F6F7;
+  --cgd-dark-gray: #394649;
+  --cgd-teal-black: #1A272A;
+  --cgd-blue: #2D99B5;
+  --cgd-light-blue: #BFDEE0;
+  --cgd-light-gold: #FEE8BF;
+  --cgd-light-gray: #DFE0E2;
+  --cgd-red: #D15553;
+  --cgd-green: #00896C;
+
+  /* UI roles. Components read these, never the palette directly, so a role
+   * can be reassigned in one place. */
+  --cgd-ui-text: var(--cgd-teal-black);
+  --cgd-ui-text-muted: var(--cgd-dark-gray);
+  --cgd-ui-heading: var(--cgd-teal);
+  --cgd-ui-accent: var(--cgd-teal);            /* selected, filled, links */
+  --cgd-ui-accent-text: #FFFFFF;               /* text on the accent */
+  --cgd-ui-surface: #FFFFFF;                   /* control and menu fill */
+  --cgd-ui-surface-muted: var(--cgd-cream);    /* panels, empty states */
+  --cgd-ui-tint: #EEF4F5;                      /* DERIVED: hover / highlighted row */
+  --cgd-ui-divider: var(--cgd-light-gray);     /* hairlines, panel and group borders */
+  --cgd-ui-border: var(--cgd-teal-gray);       /* edges of things you type into or open */
+  --cgd-ui-border-hover: var(--cgd-light-teal);
+  --cgd-ui-track: var(--cgd-light-gray);       /* unfilled slider track */
+  --cgd-ui-off: color-mix(in srgb, var(--cgd-dark-gray) 65%, #FFFFFF); /* switch off, ~3.6:1 */
+  --cgd-ui-focus: var(--cgd-teal);
+  --cgd-ui-shadow: 0 10px 24px rgba(26, 39, 42, 0.14);
+
+  /* Type */
+  --cgd-font-sans: "sofia-pro", "Sofia Pro", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --cgd-font-serif: "Bitter", Georgia, serif;
+  --cgd-fs-xs: 11px;     /* axis ticks, notes, legend — the floor */
+  --cgd-fs-sm: 12px;     /* labels, tooltips */
+  --cgd-fs-md: 13px;     /* controls and body */
+  --cgd-fs-lg: 15px;     /* panel titles */
+  --cgd-fs-xl: 20px;     /* dynamic figure title */
+  --cgd-fs-stat: 20px;   /* headline numbers */
+  --cgd-fs-input: 13px;  /* text you type; raised to 16px on touch, below */
+
+  /* Geometry */
+  --cgd-control-h: 34px;        /* every single-line control */
+  --cgd-control-h-inner: 26px;  /* pills inside a segmented bank */
+  --cgd-radius-sm: 6px;         /* options inside a menu */
+  --cgd-radius: 9px;            /* controls */
+  --cgd-radius-lg: 12px;        /* menus, panels, popovers */
+  --cgd-radius-pill: 999px;
+  --cgd-space-1: 4px;
+  --cgd-space-2: 8px;
+  --cgd-space-3: 12px;
+  --cgd-space-4: 16px;
+  --cgd-space-5: 24px;
+  --cgd-thumb: 18px;            /* slider thumb diameter */
+}
+
+/* iOS zooms the page when a text field under 16px gets focus. Only touch
+ * devices can do that, so only they pay for the larger text. */
+@media (pointer: coarse) {
+  :root { --cgd-fs-input: 16px; }
+}
+
+/* ================================================================== base */
+
+/* Form controls do not inherit the page font by default, which is why so many
+ * existing interactives have Arial selects next to Sofia Pro labels. */
+:where(button, input, select, textarea, optgroup) {
+  font: inherit;
+  color: inherit;
+}
+
+:where(body) {
+  font-family: var(--cgd-font-sans);
+  font-size: var(--cgd-fs-md);
+  line-height: 1.4;
+  color: var(--cgd-ui-text);
+}
+
+/* One focus ring for everything. */
+:where(:focus-visible) {
+  outline: 2px solid var(--cgd-ui-focus);
+  outline-offset: 2px;
+}
+
+:where(table) { font-variant-numeric: tabular-nums; }
+
+.cgd-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where([class*="cgd-"], [class*="cgd-"]::before, [class*="cgd-"]::after) {
+    transition: none !important; /* the one exception: reduced motion must win */
+  }
+}
+
+/* ======================================================= fields and banks */
+
+/* A control bank: the row of filters above a chart. Wraps on narrow screens;
+ * every control in it is --cgd-control-h tall, so the row lines up. */
+.cgd-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--cgd-space-3) var(--cgd-space-4);
+}
+
+.cgd-controls--panel {
+  padding: var(--cgd-space-3);
+  border: 1px solid var(--cgd-ui-divider);
+  border-radius: var(--cgd-radius-lg);
+  background: var(--cgd-ui-surface-muted);
+}
+
+.cgd-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cgd-space-1);
+  min-width: 0;
+}
+
+.cgd-field--grow { flex: 1 1 200px; }
+
+.cgd-label {
+  color: var(--cgd-ui-heading);
+  font-size: var(--cgd-fs-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* A label with something beside it — a live value, a reset link, an info button. */
+.cgd-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cgd-space-2);
+}
+
+.cgd-hint {
+  color: var(--cgd-ui-text-muted);
+  font-size: var(--cgd-fs-xs);
+  line-height: 1.35;
+}
+
+/* ================================================================ buttons */
+
+.cgd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--cgd-control-h);
+  padding: 0 var(--cgd-space-3);
+  border: 1px solid var(--cgd-ui-border);
+  border-radius: var(--cgd-radius);
+  background: var(--cgd-ui-surface);
+  color: var(--cgd-ui-accent);
+  font-size: var(--cgd-fs-md);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.cgd-btn:hover { border-color: var(--cgd-ui-border-hover); background: var(--cgd-ui-tint); }
+
+.cgd-btn:disabled,
+.cgd-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+
+/* Primary: the one main action in a panel ("Add to chart", "Next"). */
+.cgd-btn--primary {
+  border-color: var(--cgd-ui-accent);
+  background: var(--cgd-ui-accent);
+  color: var(--cgd-ui-accent-text);
+}
+.cgd-btn--primary:hover { border-color: var(--cgd-teal-black); background: var(--cgd-teal-black); }
+
+/* CTA: the brand's gold arrow button. For leaving the interactive — download
+ * the data, read the paper — not for operating it. */
+.cgd-btn--cta {
+  border-color: var(--cgd-gold);
+  background: var(--cgd-gold);
+  color: var(--cgd-teal-black);
+}
+.cgd-btn--cta::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin-left: 2px;
+}
+.cgd-btn--cta:hover { border-color: #F2A20F; background: #F2A20F; }
+
+/* Quiet: secondary actions that should not compete — Reset, Clear, Cancel. */
+.cgd-btn--quiet {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: var(--cgd-space-2);
+}
+.cgd-btn--quiet:hover { border-color: transparent; background: var(--cgd-ui-tint); }
+
+.cgd-btn--sm {
+  height: var(--cgd-control-h-inner);
+  padding-inline: var(--cgd-space-2);
+  font-size: var(--cgd-fs-sm);
+}
+
+/* Square icon button (fullscreen, close, pager). Give it an aria-label. */
+.cgd-btn--icon {
+  width: var(--cgd-control-h);
+  padding: 0;
+}
+.cgd-btn--icon.cgd-btn--sm { width: var(--cgd-control-h-inner); }
+.cgd-btn svg { width: 16px; height: 16px; flex: none; }
+
+/* ============================================================ segmented */
+
+/* A single choice from 2–5 short options: year, inflow/outflow, US$ / %.
+ * Built from radio inputs, so arrow keys move between options natively.
+ * More than five options, or long labels, belong in a select. */
+.cgd-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;               /* reflow rather than shrink at 320px */
+  align-items: center;
+  gap: 2px;
+  min-height: var(--cgd-control-h);
+  padding: 3px;
+  border: 1px solid var(--cgd-ui-divider);
+  border-radius: calc(var(--cgd-control-h) / 2);
+  background: var(--cgd-ui-surface);
+}
+
+.cgd-segmented label {
+  position: relative;
+  display: inline-flex;
+  flex: 1 1 auto;
+}
+
+.cgd-segmented input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cgd-segmented span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--cgd-control-h-inner);
+  padding: 0 10px;
+  border-radius: var(--cgd-radius-pill);
+  color: var(--cgd-ui-text-muted);
+  font-size: var(--cgd-fs-md);
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.cgd-segmented input:hover + span { background: var(--cgd-ui-tint); }
+
+.cgd-segmented input:checked + span {
+  background: var(--cgd-ui-accent);
+  color: var(--cgd-ui-accent-text);
+  font-weight: 600;
+}
+
+.cgd-segmented input:focus-visible + span {
+  outline: 2px solid var(--cgd-ui-focus);
+  outline-offset: 1px;
+}
+
+.cgd-segmented input:disabled + span { opacity: 0.45; }
+
+/* ======================================================= select and input */
+
+.cgd-select,
+.cgd-input {
+  width: 100%;
+  height: var(--cgd-control-h);
+  padding: 0 10px;
+  border: 1px solid var(--cgd-ui-border);
+  border-radius: var(--cgd-radius);
+  background-color: var(--cgd-ui-surface);
+  color: var(--cgd-ui-text);
+  font-size: var(--cgd-fs-md);
+  line-height: 1.2;
+  transition: border-color 0.12s ease;
+}
+
+.cgd-input { font-size: var(--cgd-fs-input); }
+
+.cgd-select:hover,
+.cgd-input:hover { border-color: var(--cgd-ui-border-hover); }
+
+.cgd-select:focus-visible,
+.cgd-input:focus-visible {
+  outline: 2px solid var(--cgd-ui-focus);
+  outline-offset: 0;
+  border-color: var(--cgd-ui-focus);
+}
+
+.cgd-select:disabled,
+.cgd-input:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* We draw the chevron so every browser shows the same one. */
+.cgd-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23394649' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 12px 8px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+/* Fields sized to their content rather than the column. */
+.cgd-select--auto,
+.cgd-input--auto { width: auto; }
+
+.cgd-input[type="number"] { font-variant-numeric: tabular-nums; }
+
+.cgd-input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
+
+/* Prefix/suffix units on a number field: US$, %, per migrant. */
+.cgd-input-group {
+  display: flex;
+  align-items: center;
+  height: var(--cgd-control-h);
+  border: 1px solid var(--cgd-ui-border);
+  border-radius: var(--cgd-radius);
+  background: var(--cgd-ui-surface);
+  overflow: hidden;
+  transition: border-color 0.12s ease;
+}
+.cgd-input-group:hover { border-color: var(--cgd-ui-border-hover); }
+.cgd-input-group:focus-within {
+  border-color: var(--cgd-ui-focus);
+  outline: 2px solid var(--cgd-ui-focus);
+}
+.cgd-input-group .cgd-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+}
+.cgd-input-group__affix {
+  flex: none;
+  padding: 0 10px;
+  color: var(--cgd-ui-text-muted);
+  font-size: var(--cgd-fs-sm);
+  white-space: nowrap;
+}
+.cgd-input-group__affix:first-child { padding-right: 0; }
+.cgd-input-group__affix:last-child { padding-left: 0; }
+
+/* ============================================== searchable picker (combobox)
+ *
+ * Author it as a native <select data-cgd-combobox>; cgd-ui.js turns it into a
+ * type-to-filter list and keeps the select's value in sync, so app code just
+ * listens for `change` on the select. Without JS it stays a working select.
+ */
+.cgd-combobox {
+  position: relative;
+  width: 100%;
+}
+
+.cgd-combobox__input {
+  padding-right: 30px;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Ccircle cx='6' cy='6' r='4.5' fill='none' stroke='%23394649' stroke-width='1.6'/%3E%3Cpath d='M9.5 9.5L13 13' stroke='%23394649' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px 14px;
+}
+
+.cgd-combobox__list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  min-width: 200px;
+  max-height: 240px;
+  margin: 0;
+  padding: var(--cgd-space-1);
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--cgd-ui-divider);
+  border-radius: var(--cgd-radius-lg);
+  background: var(--cgd-ui-surface);
+  box-shadow: var(--cgd-ui-shadow);
+  scrollbar-color: var(--cgd-teal-gray) transparent;
+}
+
+.cgd-combobox__list[hidden] { display: none; }
+
+.cgd-combobox__option {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cgd-space-2);
+  padding: 7px 10px;
+  border-radius: var(--cgd-radius-sm);
+  font-size: var(--cgd-fs-md);
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.cgd-combobox__option:hover,
+.cgd-combobox__option.is-active { background: var(--cgd-ui-tint); }
+
+.cgd-combobox__option[aria-selected="true"] {
+  color: var(--cgd-ui-accent);
+  font-weight: 600;
+}
+.cgd-combobox__option[aria-selected="true"]::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 5px;
+  margin-bottom: 3px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.cgd-combobox__group {
+  padding: 8px 10px 3px;
+  color: var(--cgd-ui-text-muted);
+  font-size: var(--cgd-fs-xs);
+  font-weight: 600;
+  cursor: default;
+}
+
+.cgd-combobox__empty {
+  padding: 10px;
+  color: var(--cgd-ui-text-muted);
+  font-size: var(--cgd-fs-sm);
+}
+
+/* ======================================================= checkbox / radio */
+
+/* Native controls tinted with accent-color: correct in every browser and in
+ * forced-colours mode, with no custom drawing to go wrong. */
+.cgd-check {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--cgd-space-2);
+  font-size: var(--cgd-fs-md);
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.cgd-check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: var(--cgd-ui-accent);
+  cursor: pointer;
+}
+
+/* A vertical list of checks (map layers, datasets). */
+.cgd-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* ================================================================ switch */
+
+/* An on/off setting that applies immediately ("Colonial attribution").
+ * Use a checkbox instead when it is one of several items in a list. */
+.cgd-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cgd-space-2);
+  min-height: var(--cgd-control-h);
+  font-size: var(--cgd-fs-md);
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.cgd-switch input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border-radius: var(--cgd-radius-pill);
+  background-color: var(--cgd-ui-off);
+  background-image: radial-gradient(circle, #FFFFFF 0 7px, transparent 7.5px);
+  background-size: 20px 20px;
+  background-repeat: no-repeat;
+  background-position: left center;
+  cursor: pointer;
+  transition: background-position 0.15s ease, background-color 0.15s ease;
+}
+
+.cgd-switch input:checked {
+  background-color: var(--cgd-ui-accent);
+  background-position: right center;
+}
+
+.cgd-switch input:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ================================================================= range */
+
+/* Track fill is drawn from --cgd-range-pct (0–1), which cgd-ui.js keeps
+ * current. The calc() offsets keep the fill under the thumb's centre at
+ * every position, not just the midpoint. */
+.cgd-range {
+  --cgd-range-pct: 0;
+  --cgd-range-fill: calc(var(--cgd-thumb) / 2 + (100% - var(--cgd-thumb)) * var(--cgd-range-pct));
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: var(--cgd-control-h);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cgd-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--cgd-radius-pill);
+  background: linear-gradient(to right,
+    var(--cgd-ui-accent) var(--cgd-range-fill),
+    var(--cgd-ui-track) var(--cgd-range-fill));
+}
+.cgd-range::-moz-range-track {
+  height: 4px;
+  border-radius: var(--cgd-radius-pill);
+  background: var(--cgd-ui-track);
+}
+.cgd-range::-moz-range-progress {
+  height: 4px;
+  border-radius: var(--cgd-radius-pill);
+  background: var(--cgd-ui-accent);
+}
+
+.cgd-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: var(--cgd-thumb);
+  height: var(--cgd-thumb);
+  margin-top: calc((4px - var(--cgd-thumb)) / 2);
+  border: 2px solid var(--cgd-ui-accent);
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(26, 39, 42, 0.2);
+}
+.cgd-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--cgd-thumb);
+  height: var(--cgd-thumb);
+  border: 2px solid var(--cgd-ui-accent);
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(26, 39, 42, 0.2);
+}
+
+/* Focus ring on the thumb, not around the full-width input. */
+.cgd-range:focus-visible { outline: none; }
+.cgd-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px var(--cgd-ui-focus); }
+.cgd-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px var(--cgd-ui-focus); }
+
+.cgd-range:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* The live value beside the label. */
+.cgd-range-value {
+  color: var(--cgd-ui-text);
+  font-size: var(--cgd-fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Min/max captions under the track. */
+.cgd-range-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -6px;
+  color: var(--cgd-ui-text-muted);
+  font-size: var(--cgd-fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Two-handle range: two native range inputs stacked on one drawn track.
+ * Each thumb is its own focusable slider with its own aria-label. */
+.cgd-range-dual {
+  --cgd-lo: 0;
+  --cgd-hi: 1;
+  position: relative;
+  height: var(--cgd-control-h);
+}
+
+.cgd-range-dual::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--cgd-thumb) / 2);
+  right: calc(var(--cgd-thumb) / 2);
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: var(--cgd-radius-pill);
+  background: linear-gradient(to right,
+    var(--cgd-ui-track) calc(var(--cgd-lo) * 100%),
+    var(--cgd-ui-accent) calc(var(--cgd-lo) * 100%),
+    var(--cgd-ui-accent) calc(var(--cgd-hi) * 100%),
+    var(--cgd-ui-track) calc(var(--cgd-hi) * 100%));
+}
+
+.cgd-range-dual .cgd-range {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;   /* the track is not a target; the thumbs are */
+}
+.cgd-range-dual .cgd-range::-webkit-slider-runnable-track { background: none; }
+.cgd-range-dual .cgd-range::-moz-range-track { background: none; }
+.cgd-range-dual .cgd-range::-moz-range-progress { background: none; }
+.cgd-range-dual .cgd-range::-webkit-slider-thumb { pointer-events: auto; cursor: grab; }
+.cgd-range-dual .cgd-range::-moz-range-thumb { pointer-events: auto; cursor: grab; }
+.cgd-range-dual .cgd-range.is-top { z-index: 2; }
+
+/* ================================================================ legend */
+
+.cgd-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cgd-space-1) var(--cgd-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--cgd-fs-xs);
+  color: var(--cgd-ui-text-muted);
+}
+
+.cgd-legend--stacked {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.cgd-legend__title {
+  color: var(--cgd-ui-heading);
+  font-size: var(--cgd-fs-xs);
+  font-weight: 600;
+}
+
+.cgd-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  line-height: 1.1;
+}
+
+/* A legend that is also a filter: each item is a toggle button.
+ * Multiple selection is shown by tint, single selection (segmented) by fill —
+ * so a reader can tell "pick one" from "pick any" at a glance. */
+button.cgd-legend__item {
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: var(--cgd-radius-pill);
+  background: transparent;
+  color: var(--cgd-ui-text-muted);
+  font-size: var(--cgd-fs-xs);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+}
+button.cgd-legend__item:hover { background: var(--cgd-ui-tint); }
+button.cgd-legend__item[aria-pressed="true"] {
+  border-color: rgba(11, 76, 91, 0.18);
+  background: var(--cgd-ui-tint);
+  color: var(--cgd-ui-accent);
+  font-weight: 600;
+}
+button.cgd-legend__item[aria-pressed="false"] .cgd-swatch {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--cgd-swatch);
+}
+
+.cgd-swatch {
+  --cgd-swatch: var(--cgd-light-teal);
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cgd-swatch);
+}
+.cgd-swatch--square { border-radius: 2px; }
+.cgd-swatch--line { width: 16px; height: 3px; border-radius: 2px; }
+.cgd-swatch--dashed {
+  width: 16px;
+  height: 3px;
+  border-radius: 0;
+  background: repeating-linear-gradient(to right, var(--cgd-swatch) 0 5px, transparent 5px 8px);
+}
+
+/* Continuous colour scale for maps and heatmaps: set --cgd-scale to a
+ * gradient, and put the end labels in the two spans. */
+.cgd-legend-scale { display: grid; gap: 3px; min-width: 140px; }
+.cgd-legend-scale__bar {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--cgd-scale, linear-gradient(to right, #DFE0E2, #BFDEE0, #2D99B5, #006970, #0B4C5B));
+}
+.cgd-legend-scale__labels {
+  display: flex;
+  justify-content: space-between;
+  color: var(--cgd-ui-text-muted);
+  font-size: var(--cgd-fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* =============================================================== tooltip */
+
+/* The hover card for a data point. cgd-ui.js positions it and builds the
+ * standard title / rows / note layout; see CGD.ui.tooltip. */
+.cgd-tooltip {
+  position: fixed;
+  z-index: 9999;
+  top: 0;
+  left: 0;
+  max-width: min(300px, calc(100vw - 16px));
+  padding: 9px 11px;
+  border: 1px solid var(--cgd-ui-divider);
+  border-radius: var(--cgd-radius);
+  background: var(--cgd-ui-surface);
+  box-shadow: var(--cgd-ui-shadow);
+  color: var(--cgd-ui-text);
+  font-size: var(--cgd-fs-sm);
+  line-height: 1.38;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.08s ease;
+}
+.cgd-tooltip.is-visible { opacity: 1; }
+
+.cgd-tooltip__title {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--cgd-ui-heading);
+  font-size: var(--cgd-fs-md);
+  font-weight: 700;
+}
+.cgd-tooltip__rows {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px var(--cgd-space-3);
+  margin: 0;
+}
+.cgd-tooltip__rows dt { color: var(--cgd-ui-text-muted); }
+.cgd-tooltip__rows dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cgd-tooltip__note {
+  display: block;
+  margin-top: 5px;
+  color: var(--cgd-ui-text-muted);
+  font-size: var(--cgd-fs-xs);
+  font-style: italic;
+}
+
+/* ===================================================== info button + popover
+ *
+ * For definitions and methodology: "What does average importance mean?"
+ * Uses the native popover attribute, so Escape and click-outside close it
+ * for free; cgd-ui.js places it beside its button.
+ */
+.cgd-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cgd-light-teal);
+  font-size: 10px;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+  position: relative;
+}
+/* A larger invisible hit area than the 16px glyph. */
+.cgd-info::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.cgd-info:hover,
+.cgd-info[aria-expanded="true"] { background: var(--cgd-light-teal); color: #FFFFFF; border-color: var(--cgd-light-teal); }
+
+.cgd-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: var(--cgd-space-3) var(--cgd-space-4);
+  border: 1px solid var(--cgd-ui-divider);
+  border-radius: var(--cgd-radius-lg);
+  background: var(--cgd-ui-surface);
+  box-shadow: var(--cgd-ui-shadow);
+  color: var(--cgd-ui-text);
+  font-size: var(--cgd-fs-sm);
+  line-height: 1.45;
+}
+.cgd-popover > :first-child { margin-top: 0; }
+.cgd-popover > :last-child { margin-bottom: 0; }
+.cgd-popover h3,
+.cgd-popover__title {
+  margin: 0 0 4px;
+  color: var(--cgd-ui-heading);
+  font-size: var(--cgd-fs-md);
+  font-weight: 700;
+}
+.cgd-popover p { margin: 0 0 6px; }
+
+/* ============================================================ disclosure */
+
+/* "View the data", "How to read this chart", "What will this preset change?" */
+.cgd-details {
+  border-top: 1px solid var(--cgd-ui-divider);
+}
+.cgd-details > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--cgd-control-h);
+  color: var(--cgd-ui-accent);
+  font-size: var(--cgd-fs-md);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.cgd-details > summary::-webkit-details-marker { display: none; }
+.cgd-details > summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.cgd-details[open] > summary::before { transform: rotate(45deg) translate(-1px, -1px); }
+.cgd-details > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cgd-details__body {
+  padding: 0 0 var(--cgd-space-3) 14px;
+  font-size: var(--cgd-fs-sm);
+  line-height: 1.45;
+}
+
+/* ================================================================= table */
+
+/* Compact data table, e.g. the "View the data" fallback for a chart. */
+.cgd-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.cgd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--cgd-fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.cgd-table caption {
+  margin-bottom: 6px;
+  color: var(--cgd-ui-heading);
+  font-weight: 600;
+  text-align: left;
+}
+.cgd-table th,
+.cgd-table td {
+  padding: 6px 10px 6px 0;
+  border-bottom: 1px solid var(--cgd-ui-divider);
+  text-align: left;
+  vertical-align: baseline;
+}
+.cgd-table thead th {
+  color: var(--cgd-ui-heading);
+  font-weight: 600;
+  border-bottom-color: var(--cgd-teal-gray);
+}
+.cgd-table .cgd-num { text-align: right; }
+
+/* ========================================================= stats + notes */
+
+/* Headline numbers above a chart or in calculator results. A strip, not a
+ * row of boxed cards — taken from the remittance figures, which removed the
+ * cards for competing with the chart. */
+.cgd-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cgd-space-2) 30px;
+  margin: 0;
+  padding: 0 0 var(--cgd-space-2);
+  border-bottom: 1px solid var(--cgd-ui-divider);
+}
+.cgd-stat { min-width: 0; }
+.cgd-stats dt,
+.cgd-stats dd { margin: 0; }
+.cgd-stat__label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--cgd-ui-text-muted);
+  font-size: var(--cgd-fs-xs);
+  font-weight: 600;
+}
+.cgd-stat__value {
+  display: block;
+  color: var(--cgd-ui-heading);
+  font-size: var(--cgd-fs-stat);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.cgd-stat__context {
+  display: block;
+  color: var(--cgd-ui-text-muted);
+  font-size: var(--cgd-fs-xs);
+}
+
+/* Label / value rows for calculator results. */
+.cgd-results {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0;
+  font-size: var(--cgd-fs-md);
+}
+.cgd-results dt,
+.cgd-results dd {
+  margin: 0;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--cgd-ui-divider);
+}
+.cgd-results dd {
+  padding-left: var(--cgd-space-3);
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cgd-results .is-total {
+  color: var(--cgd-ui-heading);
+  font-weight: 700;
+  border-bottom: 0;
+}
+
+/* Notes and source lines that must live inside the embed (dynamic only —
+ * static sources go in the CMS text). Brand: Light Italic. */
+.cgd-notes {
+  margin: var(--cgd-space-2) 0 0;
+  color: var(--cgd-ui-text-muted);
+  font-size: var(--cgd-fs-xs);
+  font-style: italic;
+  font-weight: 300;
+  line-height: 1.4;
+}
+
+/* Shown when filters leave nothing to draw. */
+.cgd-empty {
+  padding: var(--cgd-space-4) var(--cgd-space-3);
+  border-radius: var(--cgd-radius);
+  background: var(--cgd-ui-surface-muted);
+  color: var(--cgd-ui-text-muted);
+  font-size: var(--cgd-fs-md);
+  text-align: center;
+}
+
+/* Dynamic figure title — only when it changes with the controls. */
+.cgd-title {
+  margin: 0 0 var(--cgd-space-1);
+  color: var(--cgd-ui-heading);
+  font-size: var(--cgd-fs-xl);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}

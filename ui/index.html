@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CGD UI — draft component library</title>
+  <link rel="stylesheet" href="https://use.typekit.net/ymp6ujv.css">
+  <link rel="stylesheet" href="cgd-ui.css">
+  <style>
+    /* Styles for this reference page only — not part of the library. */
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #FFFFFF; }
+    .page { max-width: 1040px; margin: 0 auto; padding: 32px 20px 80px; }
+    .page-header { padding-bottom: 20px; border-bottom: 1px solid var(--cgd-ui-divider); margin-bottom: 8px; }
+    .page-header h1 { margin: 0 0 6px; color: var(--cgd-teal); font-size: 28px; line-height: 1.1; letter-spacing: -0.015em; }
+    .page-header p { max-width: 720px; margin: 6px 0; color: var(--cgd-dark-gray); font-size: 14px; line-height: 1.5; }
+    .badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--cgd-light-gold); color: var(--cgd-teal-black); font-size: 12px; font-weight: 600; vertical-align: middle; letter-spacing: 0; }
+    .toc { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 13px; }
+    .toc a { color: var(--cgd-light-teal); }
+    section { padding: 36px 0 8px; }
+    section > h2 { margin: 0 0 4px; color: var(--cgd-teal); font-size: 21px; letter-spacing: -0.01em; }
+    section > .lede { max-width: 720px; margin: 0 0 18px; color: var(--cgd-dark-gray); font-size: 14px; line-height: 1.5; }
+    .demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; margin: 0 0 18px; border: 1px solid var(--cgd-ui-divider); border-radius: 12px; overflow: hidden; }
+    .demo__head { grid-column: 1 / -1; padding: 12px 16px 10px; border-bottom: 1px solid var(--cgd-ui-divider); }
+    .demo__head h3 { margin: 0; color: var(--cgd-teal-black); font-size: 15px; }
+    .demo__head p { margin: 3px 0 0; color: var(--cgd-dark-gray); font-size: 13px; line-height: 1.45; }
+    .demo__head code, .lede code, .notes-list code { font-size: 12px; background: var(--cgd-cream); padding: 1px 4px; border-radius: 4px; }
+    .demo__live { padding: 20px 16px; min-width: 0; display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; align-content: flex-start; }
+    .demo__live--stack { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+    .demo__code { margin: 0; padding: 14px 16px; min-width: 0; overflow: auto; max-height: 360px; background: #1A272A; color: #DFE0E2; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; tab-size: 2; }
+    @media (max-width: 760px) { .demo { grid-template-columns: 1fr; } }
+    .figure-frame { margin: 0 0 18px; padding: 16px; border: 1px dashed var(--cgd-teal-gray); border-radius: 12px; }
+    .figure-frame__caption { margin: 0 0 12px; color: var(--cgd-dark-gray); font-size: 12px; }
+    .tokens { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+    .token { display: flex; gap: 10px; align-items: center; font-size: 12px; line-height: 1.3; }
+    .token__chip { flex: none; width: 36px; height: 36px; border-radius: 8px; border: 1px solid rgba(26,39,42,.12); }
+    .token code { display: block; color: var(--cgd-teal-black); font-weight: 600; }
+    .token span { color: var(--cgd-dark-gray); }
+    .type-row { display: flex; align-items: baseline; gap: 16px; padding: 6px 0; border-bottom: 1px solid var(--cgd-ui-divider); }
+    .type-row code { flex: none; width: 140px; color: var(--cgd-dark-gray); font-size: 12px; }
+    .questions { max-width: 760px; padding-left: 20px; font-size: 14px; line-height: 1.55; color: var(--cgd-teal-black); }
+    .questions li { margin-bottom: 10px; }
+    .questions strong { color: var(--cgd-teal); }
+    .notes-list { max-width: 760px; font-size: 14px; line-height: 1.55; }
+
+    /* Example chart marks (a figure's own styles, as the library expects). */
+    .bars { width: 100%; height: auto; display: block; overflow: visible; }
+    .bars .bar { cursor: pointer; transition: opacity .12s ease; }
+    .bars .bar:focus { outline: none; }
+    .bars .bar:focus-visible rect.mark { stroke: var(--cgd-teal-black); stroke-width: 2; }
+    .bars .bar.is-dim { opacity: .25; }
+    .bars .bar.is-highlight rect.mark { stroke: var(--cgd-teal-black); stroke-width: 2; }
+    .bars text { font-size: 11px; fill: var(--cgd-teal-black); }
+    .bars .label { font-size: 12px; font-weight: 600; }
+    .bars .value { fill: var(--cgd-dark-gray); font-style: italic; font-weight: 300; }
+    .bars .grid line { stroke: var(--cgd-light-gray); }
+    .bars .grid text { fill: var(--cgd-dark-gray); }
+    .fig-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .calc { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; }
+    .calc__inputs { display: grid; gap: 14px; }
+    @media (max-width: 700px) { .calc { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header class="page-header">
+    <h1>CGD UI <span class="badge">Draft v0.1 — for discussion</span></h1>
+    <p>A shared set of controls for CGD interactives, so that a slider, toggle or country picker looks and behaves the same in every embed, whoever (or whatever agent) builds it. One stylesheet and one small script, no build step. Native HTML elements do the keyboard and screen-reader work; the library makes them look like CGD.</p>
+    <p>House values (34px controls, pill toggles, focus treatment, the stat strip) come from the <a href="https://center-for-global-development.github.io/Bilateral-remittances-matrix-update/preview.html">Bilateral Remittances Matrix</a> figures. Everything here is a starting point to react to, not a decision.</p>
+    <ul class="toc">
+      <li><a href="#in-context">In context</a></li>
+      <li><a href="#tokens">Tokens</a></li>
+      <li><a href="#buttons">Buttons</a></li>
+      <li><a href="#segmented">Segmented</a></li>
+      <li><a href="#selects">Select &amp; inputs</a></li>
+      <li><a href="#combobox">Country picker</a></li>
+      <li><a href="#checks">Checkbox &amp; switch</a></li>
+      <li><a href="#range">Sliders</a></li>
+      <li><a href="#legend">Legend</a></li>
+      <li><a href="#tooltip">Tooltip &amp; info</a></li>
+      <li><a href="#disclosure">Disclosure &amp; table</a></li>
+      <li><a href="#stats">Stats &amp; results</a></li>
+      <li><a href="#questions">Open questions</a></li>
+    </ul>
+  </header>
+
+  <!-- ============================================================ in context -->
+  <section id="in-context">
+    <h2>In context</h2>
+    <p class="lede">The components assembled into the two shapes most CGD interactives take: a filtered chart and a calculator. The dashed line stands for the iframe edge; nothing inside it has outer chrome. <strong>Data is illustrative.</strong></p>
+
+    <div class="figure-frame">
+      <p class="figure-frame__caption">Chart figure — illustrative data</p>
+      <div class="fig-head">
+        <h3 class="cgd-title" id="fig-title">Remittance inflows, 2024</h3>
+        <button type="button" class="cgd-btn cgd-btn--icon cgd-btn--sm" aria-label="View fullscreen">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <dl class="cgd-stats" id="fig-stats" style="margin: 8px 0 12px">
+        <div class="cgd-stat"><dt class="cgd-stat__label">Shown</dt><dd class="cgd-stat__value" id="stat-total">—</dd><dd class="cgd-stat__context" id="stat-total-ctx">across 0 countries</dd></div>
+        <div class="cgd-stat"><dt class="cgd-stat__label">Largest</dt><dd class="cgd-stat__value" id="stat-top">—</dd><dd class="cgd-stat__context" id="stat-top-ctx">&nbsp;</dd></div>
+      </dl>
+
+      <div class="cgd-controls cgd-controls--panel">
+        <div class="cgd-field">
+          <span class="cgd-label" id="fig-measure-label">Measure</span>
+          <div class="cgd-segmented" role="radiogroup" aria-labelledby="fig-measure-label">
+            <label><input type="radio" name="fig-measure" value="usd" checked><span>US$</span></label>
+            <label><input type="radio" name="fig-measure" value="gdp"><span>% of GDP</span></label>
+          </div>
+        </div>
+        <div class="cgd-field">
+          <label class="cgd-label" for="fig-income">Income group</label>
+          <select id="fig-income" class="cgd-select cgd-select--auto">
+            <option value="all">All income groups</option>
+            <option value="L">Low income</option>
+            <option value="LM">Lower middle income</option>
+            <option value="UM">Upper middle income</option>
+          </select>
+        </div>
+        <div class="cgd-field cgd-field--grow">
+          <label class="cgd-label" for="fig-country">Highlight a country</label>
+          <select id="fig-country" class="cgd-select" data-cgd-combobox data-placeholder="Search countries">
+            <option value="">None</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin: 12px 0 4px">
+        <div class="cgd-legend" role="group" aria-label="Show regions" id="fig-legend"></div>
+      </div>
+      <div id="fig-chart"></div>
+      <div class="cgd-empty" id="fig-empty" hidden>No countries match these filters. <button type="button" class="cgd-btn cgd-btn--quiet cgd-btn--sm" id="fig-reset">Reset filters</button></div>
+
+      <details class="cgd-details" style="margin-top: 10px">
+        <summary>View the data</summary>
+        <div class="cgd-details__body">
+          <div class="cgd-table-wrap"><table class="cgd-table" id="fig-table"></table></div>
+        </div>
+      </details>
+      <p class="cgd-notes">Illustrative values for demonstration only. Hover or tab to a bar for details.</p>
+    </div>
+
+    <div class="figure-frame">
+      <p class="figure-frame__caption">Calculator — illustrative formula</p>
+      <div class="calc">
+        <div class="calc__inputs">
+          <div class="cgd-field">
+            <label class="cgd-label" for="calc-n">Number of migrants participating</label>
+            <div class="cgd-input-group">
+              <input id="calc-n" class="cgd-input" type="number" min="0" step="100" value="1000" inputmode="numeric">
+              <span class="cgd-input-group__affix">people</span>
+            </div>
+          </div>
+          <div class="cgd-field">
+            <div class="cgd-label-row">
+              <label class="cgd-label" for="calc-earn">Average earnings per migrant</label>
+              <output class="cgd-range-value" for="calc-earn" data-prefix="US$" data-format="number"></output>
+            </div>
+            <input id="calc-earn" class="cgd-range" type="range" min="2000" max="40000" step="500" value="10000">
+          </div>
+          <div class="cgd-field">
+            <div class="cgd-label-row">
+              <span class="cgd-label">Share of earnings remitted <button type="button" class="cgd-info" popovertarget="calc-share-info" aria-label="About share remitted">i</button></span>
+              <output class="cgd-range-value" for="calc-share" data-suffix="%"></output>
+            </div>
+            <input id="calc-share" class="cgd-range" type="range" min="0" max="100" step="1" value="60" aria-label="Share of earnings remitted">
+            <div id="calc-share-info" popover class="cgd-popover">
+              <p class="cgd-popover__title">Share remitted</p>
+              <p>The proportion of a migrant's earnings sent home in a typical year. Survey estimates commonly fall between 20% and 60%.</p>
+            </div>
+          </div>
+          <div class="cgd-field">
+            <div class="cgd-label-row">
+              <label class="cgd-label" for="calc-cost">Remittance sending cost</label>
+              <output class="cgd-range-value" for="calc-cost" data-suffix="%"></output>
+            </div>
+            <input id="calc-cost" class="cgd-range" type="range" min="0" max="15" step="0.5" value="5">
+            <div class="cgd-range-scale" aria-hidden="true"><span>0%</span><span>15%</span></div>
+          </div>
+          <label class="cgd-switch"><input type="checkbox" role="switch" id="calc-opp" checked> Subtract opportunity cost</label>
+        </div>
+        <div>
+          <p class="cgd-label" style="margin:0 0 6px">Results</p>
+          <dl class="cgd-results" id="calc-results"></dl>
+          <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap">
+            <a class="cgd-btn cgd-btn--cta" href="#in-context">Read the paper</a>
+            <button type="button" class="cgd-btn cgd-btn--quiet" id="calc-reset">Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ tokens -->
+  <section id="tokens">
+    <h2>Tokens</h2>
+    <p class="lede">Components read <em>roles</em> (<code>--cgd-ui-accent</code>, <code>--cgd-ui-border</code>), and roles point at the brand palette. Reassigning a role changes every component at once. Everything is from the palette except <code>--cgd-ui-tint</code>, which is derived.</p>
+    <div class="tokens" id="token-colors"></div>
+    <h3 style="margin:24px 0 6px; font-size:15px; color:var(--cgd-teal)">Type scale</h3>
+    <div id="token-type"></div>
+    <h3 style="margin:24px 0 6px; font-size:15px; color:var(--cgd-teal)">Geometry</h3>
+    <div class="tokens" id="token-geo"></div>
+  </section>
+
+  <!-- =============================================================== buttons -->
+  <section id="buttons">
+    <h2>Buttons</h2>
+    <p class="lede">Four roles. <strong>Primary</strong> for the one main action in a panel. <strong>Default</strong> for everything else. <strong>Quiet</strong> for Reset, Clear and Cancel. <strong>CTA</strong> (the brand's gold arrow) only for leaving the interactive: download, read the paper.</p>
+    <div class="demo">
+      <div class="demo__head"><h3>Button roles</h3><p>All 34px tall so they line up with the other controls; <code>cgd-btn--sm</code> is 26px.</p></div>
+      <div class="demo__live">
+<button type="button" class="cgd-btn cgd-btn--primary">Add to chart</button>
+<button type="button" class="cgd-btn">Add country group</button>
+<button type="button" class="cgd-btn cgd-btn--quiet">Reset</button>
+<a class="cgd-btn cgd-btn--cta" href="#buttons">Download the data</a>
+<button type="button" class="cgd-btn cgd-btn--icon" aria-label="View fullscreen">
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+</button>
+<button type="button" class="cgd-btn cgd-btn--sm">Small</button>
+<button type="button" class="cgd-btn" disabled>Disabled</button>
+      </div>
+      <pre class="demo__code"><code></code></pre>
+    </div>
+  </section>
+
+  <!-- ============================================================= segmented -->
+  <section id="segmented">
+    <h2>Segmented control</h2>
+    <p class="lede">The most common control across recent interactives: one choice from two to five short options. Built from radio buttons, so arrow keys move between options with no script. More options or long labels belong in a select. <strong>Single choice is shown by a solid fill</strong>; compare multi-select legend toggles below, which use a tint.</p>
+    <div class="demo">
+      <div class="demo__head"><h3>Segmented</h3><p>Wraps onto two rows rather than shrinking when there isn't room (try it at 320px).</p></div>
+      <div class="demo__live">
+<div class="cgd-field">
+  <span class="cgd-label" id="flow-label">Direction</span>
+  <div class="cgd-segmented" role="radiogroup" aria-labelledby="flow-label">
+    <label><input type="radio" name="flow" value="out" checked><span>Outflows</span></label>
+    <label><input type="radio" name="flow" value="in"><span>Inflows</span></label>
+  </div>
+</div>
+<div class="cgd-field">
+  <span class="cgd-label" id="year-label">Year</span>
+  <div class="cgd-segmented" role="radiogroup" aria-labelledby="year-label">
+    <label><input type="radio" name="year" value="2024" checked><span>2024</span></label>
+    <label><input type="radio" name="year" value="2021"><span>2021</span></label>
+    <label><input type="radio" name="year" value="change"><span>Change</span></label>
+  </div>
+</div>
+      </div>
+      <pre class="demo__code"><code></code></pre>
+    </div>
+  </section>
+
+  <!-- ======================================================= selects/inputs -->
+  <section id="selects">
+    <h2>Select and inputs</h2>
+    <p class="lede">Same height, radius, border and chevron everywhere. Text inputs are 13px with a mouse and 16px on touch devices, so iOS doesn't zoom the page on focus.</p>
+    <div class="demo">
+      <div class="demo__head"><h3>Select, text, number with unit</h3><p>Wrap each in <code>cgd-field</code> with a <code>cgd-label</code>; put fields in a <code>cgd-controls</code> row to line them up.</p></div>
+      <div class="demo__live">
+<div class="cgd-controls">
+  <div class="cgd-field">
+    <label class="cgd-label" for="ex-income">Income group</label>
+    <select id="ex-income" class="cgd-select cgd-select--auto">
+      <option>All income groups</option>
+      <option>Low income</option>
+      <option>Lower middle income</option>
+    </select>
+  </div>
+  <div class="cgd-field cgd-field--grow">
+    <label class="cgd-label" for="ex-search">Search</label>
+    <input id="ex-search" class="cgd-input" type="search" placeholder="Agency name">
+  </div>
+  <div class="cgd-field">
+    <label class="cgd-label" for="ex-cost">Participation cost</label>
+    <div class="cgd-input-group">
+      <span class="cgd-input-group__affix">US$</span>
+      <input id="ex-cost" class="cgd-input" type="number" value="800" min="0">
+    </div>
+    <span class="cgd-hint">Visas, flights and fees, per migrant</span>
+  </div>
+</div>
+      </div>
+      <pre class="demo__code"><code></code></pre>
+    </div>
+  </section>
+
+  <!-- ============================================================= combobox -->
+  <section id="combobox">
+    <h2>Country picker</h2>
+    <p class="lede">Five of the last seven interactives needed "pick one of ~200 countries", and it was built five different ways (three within one project). Write a normal <code>&lt;select data-cgd-combobox&gt;</code>; the script turns it into a type-to-filter list and keeps the select in sync, so your code reads <code>select.value</code> and listens for <code>change</code> as usual. Without the script it is still a working select.</p>
+    <div class="demo">
+      <div class="demo__head"><h3>Searchable select</h3><p>Accent-insensitive ("cote" finds Côte d'Ivoire). <code>data-keywords</code> adds hidden search terms; <code>&lt;optgroup&gt;</code> becomes a heading. Keys: ↑↓ move, Enter picks, Esc backs out.</p></div>
+      <div class="demo__live demo__live--stack">
+<div class="cgd-field">
+  <label class="cgd-label" for="ex-country">Recipient country</label>
+  <select id="ex-country" class="cgd-select" data-cgd-combobox data-placeholder="Search countries">
+    <option value="ALL">All countries</option>
+    <optgroup label="Regions">
+      <option value="SSA">Sub-Saharan Africa</option>
+      <option value="SAS">South Asia</option>
+    </optgroup>
+    <optgroup label="Countries">
+      <option value="BGD">Bangladesh</option>
+      <option value="CIV" data-keywords="Ivory Coast">Côte d'Ivoire</option>
+      <option value="EGY">Egypt</option>
+      <option value="GHA">Ghana</option>
+      <option value="IND">India</option>
+      <option value="KEN">Kenya</option>
+      <option value="MEX">Mexico</option>
+      <option value="NGA">Nigeria</option>
+      <option value="PAK">Pakistan</option>
+      <option value="PHL">Philippines</option>
+      <option value="SEN">Senegal</option>
+      <option value="TUR" data-keywords="Turkey">Türkiye</option>
+      <option value="VNM" data-keywords="Viet Nam">Vietnam</option>
+    </optgroup>
+  </select>
+</div>
+<p class="cgd-hint" id="ex-country-out">change event: (none yet)</p>
+      </div>
+      <pre class="demo__code"><code></code></pre>
+    </div>
+  </section>
+
+  <!-- =============================================================== checks -->
+  <section id="checks">
+    <h2>Checkbox and switch</h2>
+    <p class="lede">Checkboxes are native, tinted with <code>accent-color</code>: correct in every browser and in high-contrast modes. A <strong>switch</strong> is for one setting that applies immediately; a <strong>checkbox</strong> is for items in a list (map layers, datasets).</p>
+    <div class="demo">
+      <div class="demo__head"><h3>Check list and switch</h3><p>The switch is a checkbox with <code>role="switch"</code>, so it is announced as "on/off".</p></div>
+      <div class="demo__live">
+<fieldset class="cgd-check-list">
+  <legend class="cgd-label" style="margin-bottom:6px">Layers</legend>
+  <label class="cgd-check"><input type="checkbox" checked> Polluted sites</label>
+  <label class="cgd-check"><input type="checkbox" checked> Schools within 1 km</label>
+  <label class="cgd-check"><input type="checkbox"> Schools 1–5 km</label>
+</fieldset>
+<fieldset class="cgd-check-list">
+  <legend class="cgd-label" style="margin-bottom:6px">Year</legend>
+  <label class="cgd-check"><input type="radio" name="ex-yr" checked> Year 1</label>
+  <label class="cgd-check"><input type="radio" name="ex-yr"> Years 1–5</label>
+</fieldset>
+<label class="cgd-switch"><input type="checkbox" role="switch"> Colonial attribution</label>
+      </div>
+      <pre class="demo__code"><code></code></pre>
+    </div>
+  </section>
+
+  <!-- ================================================================ range -->
+  <section id="range">
+    <h2>Sliders</h2>
+    <p class="lede">Native range inputs with one drawn style. The script fills the track and writes the value into any <code>&lt;output for="…"&gt;</code> (with optional <code>data-prefix</code>, <code>data-suffix</code>, <code>data-format="number"</code>). The two-handle version is two sliders on one track; each thumb is focusable on its own and they can't cross.</p>
+    <div class="demo">
+      <div class="demo__head"><h3>Single slider</h3><p>Value sits at the right of the label row, so it doesn't jump around as the thumb moves.</p></div>
+      <div class="demo__live demo__live--stack">
+<div class="cgd-field">
+  <div class="cgd-label-row">
+    <label class="cgd-label" for="ex-coef">Climate finance coefficient</label>
+    <output class="cgd-range-value" for="ex-coef" data-suffix="%"></output>
+  </div>
+  <input id="ex-coef" class="cgd-range" type="range" min="0" max="100" value="50">
+  <div class="cgd-range-scale" aria-hidden="true"><span>0%</span><span>100%</span></div>
+</div>
+      </div>
+      <pre class="demo__code"><code></code></pre>
+    </div>
+    <div class="demo">
+      <div class="demo__head"><h3>Two-handle range</h3><p>For a span: years, a value band. Listen for <code>input</code> on the wrapper.</p></div>
+      <div class="demo__live demo__live--stack">
+<div class="cgd-field">
+  <div class="cgd-label-row">
+    <span class="cgd-label">Years</span>
+    <output class="cgd-range-value" for="ex-start ex-end"></output>
+  </div>
+  <div class="cgd-range-dual">
+    <input id="ex-start" class="cgd-range" type="range" min="1850" max="2024" value="1850" aria-label="Start year">
+    <input id="ex-end" class="cgd-range" type="range" min="1850" max="2024" value="2024" aria-label="End year">
+  </div>
+  <div class="cgd-range-scale" aria-hidden="true"><span>1850</span><span>2024</span></div>
+</div>
+      </div>
+      <pre class="demo__code"><code></code></pre>
+    </div>
+  </section>
+
+  <!-- =============================================================== legend -->
+  <section id="legend">
+    <h2>Legend</h2>
+    <p class="lede">Static legends are a list. When the legend is also a filter, each item is a toggle button with <code>aria-pressed</code>: off items show a hollow swatch. Set the colour with <code>style="--cgd-swatch: …"</code>. Prefer direct labels on the chart where they fit; the legend is for when they don't.</p>
+    <div class="demo">
+      <div class="demo__head"><h3>Static, toggle, and swatch shapes</h3><p>Dot for points, square for areas and bars, line and dashed for series and projections.</p></div>
+      <div class="demo__live demo__live--stack">
+<ul class="cgd-legend">
+  <li class="cgd-legend__item"><span class="cgd-swatch" style="--cgd-swatch:#006970"></span>Low income</li>
+  <li class="cgd-legend__item"><span class="cgd-swatch" style="--cgd-swatch:#FFB52C"></span>Lower middle</li>
+  <li class="cgd-legend__item"><span class="cgd-swatch cgd-swatch--square" style="--cgd-swatch:#2D99B5"></span>Upper middle</li>
+  <li class="cgd-legend__item"><span class="cgd-swatch cgd-swatch--line" style="--cgd-swatch:#006970"></span>Estimate</li>
+  <li class="cgd-legend__item"><span class="cgd-swatch cgd-swatch--dashed" style="--cgd-swatch:#006970"></span>Projection</li>
+</ul>
+<div class="cgd-legend" role="group" aria-label="Datasets shown">
+  <button type="button" class="cgd-legend__item" aria-pressed="true"><span class="cgd-swatch" style="--cgd-swatch:#006970"></span>OWID</button>
+  <button type="button" class="cgd-legend__item" aria-pressed="true"><span class="cgd-swatch" style="--cgd-swatch:#FFB52C"></span>PRIMAP</button>
+  <button type="button" class="cgd-legend__item" aria-pressed="false"><span class="cgd-swatch" style="--cgd-swatch:#2D99B5"></span>GCP</button>
+</div>
+<div class="cgd-legend-scale">
+  <span class="cgd-legend__title">Remittances, % of GDP</span>
+  <div class="cgd-legend-scale__bar"></div>
+  <div class="cgd-legend-scale__labels"><span>0</span><span>10</span><span>20+</span></div>
+</div>
+      </div>
+      <pre class="demo__code"><code></code></pre>
+    </div>
+  </section>
+
+  <!-- ============================================================= tooltip -->
+  <section id="tooltip">
+    <h2>Tooltip and info popover</h2>
+    <p class="lede">Two different jobs. The <strong>tooltip</strong> is the hover card for a data point, with one standard layout (title, label/value rows, note) built from a plain object, so every chart's tooltips match. The <strong>info button</strong> opens a definition or method note; it uses the browser's native popover, so Escape and click-outside close it.</p>
+    <div class="demo">
+      <div class="demo__head"><h3>Data tooltip</h3><p>Call <code>CGD.ui.tooltip.show(content, eventOrElement)</code> from your chart's hover <em>and focus</em> handlers. Values are set as text, never HTML.</p></div>
+      <div class="demo__live">
+<button type="button" class="cgd-btn" id="tip-demo">Hover or focus me</button>
+      </div>
+      <pre class="demo__code"><code>CGD.ui.tooltip.show({
+  title: 'Kenya',
+  rows: [
+    ['Remittance inflows', 'US$4.2bn'],
+    ['Share of GDP', '3.6%']
+  ],
+  note: 'Illustrative values'
+}, event);   // mouse event, or an element to sit above
+
+CGD.ui.tooltip.hide();</code></pre>
+    </div>
+    <div class="demo">
+      <div class="demo__head"><h3>Info button</h3><p>Give the button an <code>aria-label</code> naming what it explains.</p></div>
+      <div class="demo__live">
+<span class="cgd-label">Average importance <button type="button" class="cgd-info" popovertarget="ex-info" aria-label="About average importance">i</button></span>
+<div id="ex-info" popover class="cgd-popover">
+  <p class="cgd-popover__title">Average importance</p>
+  <p>The mean share of each recipient's inflows that comes from this source country, weighted equally across recipients.</p>
+</div>
+      </div>
+      <pre class="demo__code"><code></code></pre>
+    </div>
+  </section>
+
+  <!-- ========================================================== disclosure -->
+  <section id="disclosure">
+    <h2>Disclosure and table</h2>
+    <p class="lede">For "View the data", "How to read this chart" and method notes that most readers skip. A styled <code>&lt;details&gt;</code>: no script, and the iframe resize script picks up the height change automatically.</p>
+    <div class="demo">
+      <div class="demo__head"><h3>Details with a data table</h3><p>The table doubles as the accessible equivalent of the chart.</p></div>
+      <div class="demo__live demo__live--stack">
+<details class="cgd-details">
+  <summary>View the data</summary>
+  <div class="cgd-details__body">
+    <div class="cgd-table-wrap">
+      <table class="cgd-table">
+        <thead><tr><th>Dataset</th><th class="cgd-num">Annex I</th><th class="cgd-num">Annex II</th></tr></thead>
+        <tbody>
+          <tr><td>OWID</td><td class="cgd-num">60.2</td><td class="cgd-num">49.1</td></tr>
+          <tr><td>PRIMAP</td><td class="cgd-num">58.7</td><td class="cgd-num">47.9</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</details>
+<details class="cgd-details">
+  <summary>How to read this chart</summary>
+  <div class="cgd-details__body">Each dot is one dataset's estimate. The cross marks the contribution to warming.</div>
+</details>
+      </div>
+      <pre class="demo__code"><code></code></pre>
+    </div>
+  </section>
+
+  <!-- ================================================================ stats -->
+  <section id="stats">
+    <h2>Stats, results and notes</h2>
+    <p class="lede">The headline strip is a row of label / number / context, not boxed cards. The remittance figures dropped their cards for competing with the chart. Calculator results are label/value rows with an optional total.</p>
+    <div class="demo">
+      <div class="demo__head"><h3>Stat strip, results, notes, empty state</h3><p>Notes are Light Italic per the brand guide. Only dynamic notes belong in the embed; static sources go in the CMS.</p></div>
+      <div class="demo__live demo__live--stack">
+<dl class="cgd-stats">
+  <div class="cgd-stat">
+    <dt class="cgd-stat__label">Polluted sites</dt>
+    <dd class="cgd-stat__value">2,840</dd>
+  </div>
+  <div class="cgd-stat">
+    <dt class="cgd-stat__label">Schools within 1 km</dt>
+    <dd class="cgd-stat__value">19,135</dd>
+    <dd class="cgd-stat__context">in 41 countries</dd>
+  </div>
+</dl>
+<dl class="cgd-results">
+  <dt>Average remitted per migrant</dt><dd>US$5,700</dd>
+  <dt>Climate finance per migrant</dt><dd>US$2,234</dd>
+  <dt class="is-total">Total climate finance</dt><dd class="is-total">US$2,233,500</dd>
+</dl>
+<p class="cgd-notes">Values are estimates for 2024 and exclude informal channels.</p>
+<div class="cgd-empty">No countries match these filters.</div>
+      </div>
+      <pre class="demo__code"><code></code></pre>
+    </div>
+  </section>
+
+  <!-- ============================================================ questions -->
+  <section id="questions">
+    <h2>Open questions for design</h2>
+    <p class="lede">Choices made to get a draft on the page. Each is easy to change, because components read tokens.</p>
+    <ol class="questions">
+      <li><strong>Density.</strong> Control text is 13px and the floor is 11px. The remittance figures run denser (11.6px controls, 10.4px floor). Which way should the house style lean?</li>
+      <li><strong>Accent colour.</strong> Selected states and filled sliders use Teal <code>#0B4C5B</code> (brand chrome). The data-viz guide leads with Light Teal <code>#006970</code>. Should controls use the chrome teal so they read as separate from the data?</li>
+      <li><strong>Control borders.</strong> Inputs and selects use Teal Gray <code>#85A5AD</code> so their edges are visible. The remittance figures use a lighter <code>#D9E1E4</code>, which isn't in the palette and is hard to see. Panels and dividers use Light Gray <code>#DFE0E2</code>. Is that split right?</li>
+      <li><strong>One derived colour.</strong> Hover and highlighted rows use <code>#EEF4F5</code>, a pale teal that isn't in the palette. Keep it, use Cream <code>#F3F6F7</code>, or add a pale teal to the palette officially?</li>
+      <li><strong>Switch "off" colour.</strong> Teal Gray is too faint for a control edge (2.6:1), so "off" is a mid-gray mixed from Dark Gray (about 3.6:1). Is it acceptable that this isn't a named palette colour?</li>
+      <li><strong>Corner radius.</strong> The scale is 6 / 9 / 12 / pill. Last month's interactives used eleven different values. Is 9px the right control radius, and should pills (segmented, legend toggles) stay fully round?</li>
+      <li><strong>Selected state.</strong> The proposed rule: single-choice controls (segmented) are filled, multi-choice toggles (legend filters) are tinted. Does that read clearly enough?</li>
+      <li><strong>CTA button.</strong> Gold with an arrow, used only for leaving the interactive. Does that match how the gold button is used on cgdev.org?</li>
+      <li><strong>What's missing.</strong> Tabs and steppers (the visa calculator's wizard), map controls (a Leaflet theme), and chart-library themes (Chart.js / Plotly defaults in CGD type and colour) are not in this draft. The chart themes may be the next most valuable addition.</li>
+    </ol>
+  </section>
+
+  <section id="using">
+    <h2>Using it</h2>
+    <div class="notes-list">
+      <p>Once tagged, an interactive would load a pinned version from jsDelivr, which serves straight from this public repo:</p>
+      <pre class="demo__code" style="border-radius:10px"><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Center-for-Global-Development/cgd-interactive-toolkit@ui-v0.1.0/ui/cgd-ui.min.css"&gt;
+&lt;script src="https://cdn.jsdelivr.net/gh/Center-for-Global-Development/cgd-interactive-toolkit@ui-v0.1.0/ui/cgd-ui.min.js" defer&gt;&lt;/script&gt;</code></pre>
+      <p>A pinned version never changes under a published embed; new work picks up new versions. See <code>ui/README.md</code> for the rules agents should follow.</p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ---- Reference-page scripts. Runs before cgd-ui.js enhances anything, so
+ * the code samples show the markup an author writes, not the generated DOM. */
+(function () {
+  function dedent(s) {
+    var lines = s.replace(/^\n+|\s+$/g, '').split('\n');
+    var min = Infinity;
+    lines.forEach(function (l) { if (l.trim()) min = Math.min(min, l.match(/^ */)[0].length); });
+    // innerHTML serialises boolean attributes as checked="", which nobody writes.
+    return lines.map(function (l) { return l.slice(min); }).join('\n').replace(/ ([a-z-]+)=""/g, ' $1');
+  }
+  document.querySelectorAll('.demo').forEach(function (demo) {
+    var live = demo.querySelector('.demo__live');
+    var code = demo.querySelector('.demo__code code');
+    if (live && code && !code.textContent.trim()) code.textContent = dedent(live.innerHTML);
+  });
+
+  // Token swatches, read from the live CSS so they can't drift from it.
+  var css = getComputedStyle(document.documentElement);
+  var roles = [
+    ['--cgd-ui-accent', 'selected, filled, primary'],
+    ['--cgd-ui-heading', 'labels, titles'],
+    ['--cgd-ui-text', 'body and values'],
+    ['--cgd-ui-text-muted', 'secondary text'],
+    ['--cgd-ui-border', 'edges of inputs'],
+    ['--cgd-ui-border-hover', 'input hover'],
+    ['--cgd-ui-divider', 'hairlines, panels'],
+    ['--cgd-ui-track', 'slider track'],
+    ['--cgd-ui-tint', 'hover, highlight (derived)'],
+    ['--cgd-ui-surface-muted', 'panels, empty state'],
+    ['--cgd-ui-off', 'switch off (derived)'],
+    ['--cgd-gold', 'CTA only']
+  ];
+  var colors = document.getElementById('token-colors');
+  roles.forEach(function (r) {
+    var v = css.getPropertyValue(r[0]).trim();
+    var d = document.createElement('div');
+    d.className = 'token';
+    d.innerHTML = '<span class="token__chip"></span><div><code></code><span></span></div>';
+    d.querySelector('.token__chip').style.background = 'var(' + r[0] + ')';
+    d.querySelector('code').textContent = r[0];
+    d.querySelector('span:last-child').textContent = r[1];
+    colors.appendChild(d);
+  });
+  var type = document.getElementById('token-type');
+  [['--cgd-fs-xl', 'Dynamic title', 700], ['--cgd-fs-stat', '19,135', 700], ['--cgd-fs-lg', 'Panel title', 700], ['--cgd-fs-md', 'Controls and body text', 400], ['--cgd-fs-sm', 'Labels and tooltips', 600], ['--cgd-fs-xs', 'Axis ticks, notes, legend', 400]].forEach(function (t) {
+    var row = document.createElement('div');
+    row.className = 'type-row';
+    var c = document.createElement('code'); c.textContent = t[0] + ' · ' + css.getPropertyValue(t[0]).trim();
+    var s = document.createElement('span'); s.textContent = t[1];
+    s.style.fontSize = 'var(' + t[0] + ')'; s.style.fontWeight = t[2]; s.style.color = 'var(--cgd-ui-heading)';
+    row.appendChild(c); row.appendChild(s); type.appendChild(row);
+  });
+  var geo = document.getElementById('token-geo');
+  ['--cgd-control-h', '--cgd-control-h-inner', '--cgd-radius-sm', '--cgd-radius', '--cgd-radius-lg', '--cgd-thumb'].forEach(function (g) {
+    var d = document.createElement('div');
+    d.className = 'token';
+    var code = document.createElement('code'); code.textContent = g;
+    var val = document.createElement('span'); val.textContent = css.getPropertyValue(g).trim();
+    var wrap = document.createElement('div'); wrap.appendChild(code); wrap.appendChild(val);
+    d.appendChild(wrap); geo.appendChild(d);
+  });
+})();
+</script>
+<script src="cgd-ui.js"></script>
+<script>
+/* ---- Example wiring: what a figure's own script would do. */
+(function () {
+  // Combobox demo output
+  var exCountry = document.getElementById('ex-country');
+  exCountry.addEventListener('change', function () {
+    document.getElementById('ex-country-out').textContent = 'change event: value = "' + exCountry.value + '"';
+  });
+
+  // Tooltip demo
+  var tipBtn = document.getElementById('tip-demo');
+  function showTip(e) {
+    CGD.ui.tooltip.show({ title: 'Kenya', rows: [['Remittance inflows', 'US$4.2bn'], ['Share of GDP', '3.6%']], note: 'Illustrative values' }, e.type === 'focus' ? tipBtn : e);
+  }
+  tipBtn.addEventListener('mousemove', showTip);
+  tipBtn.addEventListener('focus', showTip);
+  tipBtn.addEventListener('mouseleave', CGD.ui.tooltip.hide);
+  tipBtn.addEventListener('blur', CGD.ui.tooltip.hide);
+
+  // Legend toggle demo (static section)
+  document.querySelectorAll('#legend button.cgd-legend__item').forEach(function (b) {
+    b.addEventListener('click', function () { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
+  });
+
+  /* ----------------------------------------------- chart figure example */
+  // ILLUSTRATIVE values, invented for this demo. Not real data.
+  var REGIONS = [
+    { id: 'SAS', name: 'South Asia', color: '#006970' },
+    { id: 'SSA', name: 'Sub-Saharan Africa', color: '#FFB52C' },
+    { id: 'EAP', name: 'East Asia & Pacific', color: '#2D99B5' },
+    { id: 'LAC', name: 'Latin America', color: '#85A5AD' }
+  ];
+  var DATA = [
+    { iso: 'IND', name: 'India', region: 'SAS', income: 'LM', usd: 120, gdp: 3.4 },
+    { iso: 'MEX', name: 'Mexico', region: 'LAC', income: 'UM', usd: 65, gdp: 3.7 },
+    { iso: 'PHL', name: 'Philippines', region: 'EAP', income: 'LM', usd: 39, gdp: 8.9 },
+    { iso: 'PAK', name: 'Pakistan', region: 'SAS', income: 'LM', usd: 30, gdp: 8.6 },
+    { iso: 'BGD', name: 'Bangladesh', region: 'SAS', income: 'LM', usd: 23, gdp: 5.0 },
+    { iso: 'NGA', name: 'Nigeria', region: 'SSA', income: 'LM', usd: 20, gdp: 5.4 },
+    { iso: 'VNM', name: 'Vietnam', region: 'EAP', income: 'LM', usd: 16, gdp: 3.6 },
+    { iso: 'GTM', name: 'Guatemala', region: 'LAC', income: 'UM', usd: 21, gdp: 19.5 },
+    { iso: 'NPL', name: 'Nepal', region: 'SAS', income: 'LM', usd: 11, gdp: 26.6 },
+    { iso: 'GHA', name: 'Ghana', region: 'SSA', income: 'LM', usd: 5, gdp: 6.1 },
+    { iso: 'SEN', name: 'Senegal', region: 'SSA', income: 'LM', usd: 3, gdp: 10.4 },
+    { iso: 'UGA', name: 'Uganda', region: 'SSA', income: 'L', usd: 1.3, gdp: 2.8 },
+    { iso: 'LBR', name: 'Liberia', region: 'SSA', income: 'L', usd: 0.7, gdp: 16.5 }
+  ];
+  var state = { measure: 'usd', income: 'all', highlight: '', regions: {} };
+  REGIONS.forEach(function (r) { state.regions[r.id] = true; });
+
+  var countrySel = document.getElementById('fig-country');
+  DATA.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (d) {
+    var o = document.createElement('option'); o.value = d.iso; o.textContent = d.name; countrySel.appendChild(o);
+  });
+  CGD.ui.refresh(countrySel);
+
+  var legend = document.getElementById('fig-legend');
+  REGIONS.forEach(function (r) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'cgd-legend__item'; b.setAttribute('aria-pressed', 'true');
+    var sw = document.createElement('span'); sw.className = 'cgd-swatch cgd-swatch--square'; sw.style.setProperty('--cgd-swatch', r.color);
+    b.appendChild(sw); b.appendChild(document.createTextNode(r.name));
+    b.addEventListener('click', function () {
+      state.regions[r.id] = !state.regions[r.id];
+      b.setAttribute('aria-pressed', String(state.regions[r.id]));
+      draw();
+    });
+    legend.appendChild(b);
+  });
+
+  function fmt(v) { if (v === 0) return '0'; return state.measure === 'usd' ? 'US$' + (v >= 10 ? Math.round(v) : v.toFixed(1)) + 'bn' : v.toFixed(1) + '%'; }
+  var regionById = {}; REGIONS.forEach(function (r) { regionById[r.id] = r; });
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function draw() {
+    var rows = DATA.filter(function (d) {
+      return state.regions[d.region] && (state.income === 'all' || d.income === state.income);
+    }).sort(function (a, b) { return b[state.measure] - a[state.measure]; });
+
+    var chart = document.getElementById('fig-chart');
+    chart.textContent = '';
+    document.getElementById('fig-empty').hidden = rows.length > 0;
+    document.getElementById('fig-title').textContent = state.measure === 'usd' ? 'Remittance inflows, 2024' : 'Remittance inflows as a share of GDP, 2024';
+
+    var total = rows.reduce(function (s, d) { return s + d.usd; }, 0);
+    document.getElementById('stat-total').textContent = rows.length ? 'US$' + Math.round(total) + 'bn' : '—';
+    document.getElementById('stat-total-ctx').textContent = 'across ' + rows.length + (rows.length === 1 ? ' country' : ' countries');
+    document.getElementById('stat-top').textContent = rows.length ? fmt(rows[0][state.measure]) : '—';
+    document.getElementById('stat-top-ctx').textContent = rows.length ? rows[0].name : ' ';
+
+    var table = document.getElementById('fig-table');
+    table.innerHTML = '<thead><tr><th>Country</th><th>Region</th><th class="cgd-num">US$bn</th><th class="cgd-num">% of GDP</th></tr></thead>';
+    var tb = document.createElement('tbody');
+    rows.forEach(function (d) {
+      var tr = document.createElement('tr');
+      [d.name, regionById[d.region].name, d.usd, d.gdp.toFixed(1)].forEach(function (v, i) {
+        var td = document.createElement('td'); td.textContent = v; if (i > 1) td.className = 'cgd-num'; tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    if (!rows.length) return;
+
+    var W = chart.clientWidth || 600, labelW = Math.min(110, W * 0.3), valueW = 56, rowH = 24, top = 18;
+    var H = top + rows.length * rowH + 4;
+    var max = Math.max.apply(null, rows.map(function (d) { return d[state.measure]; }));
+    var plotW = Math.max(40, W - labelW - valueW);
+    var svg = el('svg', { class: 'bars', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Bar chart; the same data is in the table under View the data' });
+    var grid = el('g', { class: 'grid', 'aria-hidden': 'true' }, svg);
+    (plotW < 240 ? [0, 1] : [0, 0.5, 1]).forEach(function (t) {
+      var x = labelW + plotW * t;
+      el('line', { x1: x, x2: x, y1: top - 4, y2: H }, grid);
+      var tx = el('text', { x: x, y: 10, 'text-anchor': t === 0 ? 'start' : t === 1 ? 'end' : 'middle' }, grid);
+      tx.textContent = fmt(max * t);
+    });
+    rows.forEach(function (d, i) {
+      var y = top + i * rowH;
+      var w = Math.max(1, plotW * d[state.measure] / max);
+      var g = el('g', { class: 'bar' + (state.highlight && state.highlight !== d.iso ? ' is-dim' : '') + (state.highlight === d.iso ? ' is-highlight' : ''), tabindex: '0', role: 'img', 'aria-label': d.name + ', ' + fmt(d[state.measure]) }, svg);
+      var lab = el('text', { class: 'label', x: labelW - 8, y: y + 14, 'text-anchor': 'end' }, g); lab.textContent = d.name;
+      el('rect', { class: 'mark', x: labelW, y: y + 4, width: w, height: rowH - 8, rx: 2, fill: regionById[d.region].color }, g);
+      var val = el('text', { class: 'value', x: labelW + w + 6, y: y + 14 }, g); val.textContent = fmt(d[state.measure]);
+      var tip = { title: d.name, rows: [['Inflows', 'US$' + d.usd + 'bn'], ['Share of GDP', d.gdp.toFixed(1) + '%'], ['Region', regionById[d.region].name]], note: 'Illustrative values' };
+      g.addEventListener('mousemove', function (e) { CGD.ui.tooltip.show(tip, e); });
+      g.addEventListener('mouseleave', CGD.ui.tooltip.hide);
+      g.addEventListener('focus', function () { CGD.ui.tooltip.show(tip, g.querySelector('rect')); });
+      g.addEventListener('blur', CGD.ui.tooltip.hide);
+    });
+    chart.appendChild(svg);
+  }
+
+  document.querySelectorAll('input[name="fig-measure"]').forEach(function (r) {
+    r.addEventListener('change', function () { state.measure = r.value; draw(); });
+  });
+  document.getElementById('fig-income').addEventListener('change', function (e) { state.income = e.target.value; draw(); });
+  countrySel.addEventListener('change', function () { state.highlight = countrySel.value; draw(); });
+  document.getElementById('fig-reset').addEventListener('click', function () {
+    state.income = 'all'; document.getElementById('fig-income').value = 'all';
+    REGIONS.forEach(function (r) { state.regions[r.id] = true; });
+    legend.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', 'true'); });
+    draw();
+  });
+  window.addEventListener('resize', draw);
+  draw();
+
+  /* -------------------------------------------------- calculator example */
+  // Illustrative arithmetic only.
+  var ids = ['calc-n', 'calc-earn', 'calc-share', 'calc-cost', 'calc-opp'];
+  var defaults = {};
+  ids.forEach(function (id) { var e = document.getElementById(id); defaults[id] = e.type === 'checkbox' ? e.checked : e.value; });
+  function money(v) { return 'US$' + Math.round(v).toLocaleString('en-US'); }
+  var timer;
+  function calc() {
+    var n = Math.max(0, Number(document.getElementById('calc-n').value) || 0);
+    var earn = Number(document.getElementById('calc-earn').value);
+    var share = Number(document.getElementById('calc-share').value) / 100;
+    var cost = Number(document.getElementById('calc-cost').value) / 100;
+    var opp = document.getElementById('calc-opp').checked ? earn * 0.15 : 0;
+    var per = earn * share * (1 - cost);
+    var net = Math.max(0, per - opp);
+    var out = document.getElementById('calc-results');
+    out.textContent = '';
+    [['Remitted per migrant, after costs', money(per)], ['Opportunity cost per migrant', opp ? '−' + money(opp) : '—'], ['Net gain per migrant', money(net)], ['Total for all migrants', money(net * n), true]].forEach(function (r) {
+      var dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = r[0]; dd.textContent = r[1];
+      if (r[2]) { dt.className = dd.className = 'is-total'; }
+      out.appendChild(dt); out.appendChild(dd);
+    });
+  }
+  function update() { clearTimeout(timer); timer = setTimeout(calc, 40); }
+  ids.forEach(function (id) { document.getElementById(id).addEventListener('input', update); });
+  document.getElementById('calc-reset').addEventListener('click', function () {
+    ids.forEach(function (id) {
+      var e = document.getElementById(id);
+      if (e.type === 'checkbox') e.checked = defaults[id]; else e.value = defaults[id];
+      e.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
+  calc();
+})();
+</script>
+</body>
+</html>

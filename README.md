@@ -20,6 +20,8 @@ Most graphs should be either static images, or simple interactives built within 
 
 - **[cgd-brand-reference.md](cgd-brand-reference.md)** — CGD's branding guide translated into a simple text document for LLM use. It includes color palette (hex, RGB, CSS custom properties, Tailwind config), fonts, logo usage, and core design elements like buttons and links. Once you've established the technical basics, make it match CGD's brand.
 
+- **[ui/](ui/)** *(draft)*: a shared component library for controls (segmented toggles, selects, a searchable country picker, sliders, legends, tooltips). It's one stylesheet and one small script, with no build step. Open `ui/index.html` for live examples and copy-paste markup.
+
 - **[analytics-tracking-standard.md](analytics-tracking-standard.md)** — A set of rules governing how we track user interactions across embedded interactives using GA4 and postMessage. Includes the event schema, implementation code, naming conventions, and a checklist for adding tracking to a new tool. Any interactive embedded on cgdev.org needs to follow this. Implement once the interactive is essentially done, to avoid rewrites and adjustments.
 
 ## Delivery checklist
