@@ -9,17 +9,19 @@
  * file only makes them look like CGD. cgd-ui.js adds the few behaviours CSS
  * cannot (searchable picker, two-handle range, slider fill, tooltips).
  *
- * House values are taken from the Bilateral Remittances Matrix figures
- * (shared/cgd-figure.css in that repo), which had already worked out a
- * consistent control height, pill bank and focus treatment across twelve
- * figures. Where this file departs from them it says so.
+ * Visual language follows the cgdev.org redesign mockups (the agency's Figma
+ * element sheet: 4px corners, teal-on-gold CTA with arrow, teal-tint
+ * secondary buttons, square checkboxes, gold underline for "current").
+ * Sizes and density follow the Bilateral Remittances Matrix figures, which
+ * had already settled a 34px control height across twelve embeds. Where this
+ * file departs from either it says so.
  *
  * Rules for this file:
  *   - Every selector is a cgd- class, or wrapped in :where() so it carries zero
  *     specificity. A figure can always override with a plain class selector;
  *     nothing here uses !important.
- *   - Colours come from the CGD palette. The one derived value (--cgd-ui-tint)
- *     is marked.
+ *   - Colours come from the CGD palette, or are a palette colour at a stated
+ *     opacity (the tints), as in the website mockups.
  *   - Sizes are tokens. A figure that needs a denser or larger set changes the
  *     tokens on its own root, not the component rules.
  */
@@ -51,7 +53,10 @@
   --cgd-ui-accent-text: #FFFFFF;               /* text on the accent */
   --cgd-ui-surface: #FFFFFF;                   /* control and menu fill */
   --cgd-ui-surface-muted: var(--cgd-cream);    /* panels, empty states */
-  --cgd-ui-tint: #EEF4F5;                      /* DERIVED: hover / highlighted row */
+  --cgd-ui-tint: color-mix(in srgb, var(--cgd-teal) 10%, #FFFFFF);   /* Teal 10%: secondary buttons, hover, zebra rows */
+  --cgd-ui-tint-strong: color-mix(in srgb, var(--cgd-teal) 25%, #FFFFFF); /* Teal 25%: hover on a tinted button */
+  --cgd-ui-tint-faint: color-mix(in srgb, var(--cgd-teal) 5%, #FFFFFF);   /* Teal 5%: callouts, quiet panels */
+  --cgd-ui-hairline: rgba(26, 39, 42, 0.12);   /* dividers between rows of a list */
   --cgd-ui-divider: var(--cgd-light-gray);     /* hairlines, panel and group borders */
   --cgd-ui-border: var(--cgd-teal-gray);       /* edges of things you type into or open */
   --cgd-ui-border-hover: var(--cgd-light-teal);
@@ -74,9 +79,9 @@
   /* Geometry */
   --cgd-control-h: 34px;        /* every single-line control */
   --cgd-control-h-inner: 26px;  /* pills inside a segmented bank */
-  --cgd-radius-sm: 6px;         /* options inside a menu */
-  --cgd-radius: 9px;            /* controls */
-  --cgd-radius-lg: 12px;        /* menus, panels, popovers */
+  --cgd-radius-sm: 2px;         /* options inside a menu, pills inside a bank */
+  --cgd-radius: 4px;            /* controls — the website's one corner radius */
+  --cgd-radius-lg: 4px;         /* menus, panels, popovers */
   --cgd-radius-pill: 999px;
   --cgd-space-1: 4px;
   --cgd-space-2: 8px;
@@ -115,6 +120,17 @@
 }
 
 :where(table) { font-variant-numeric: tabular-nums; }
+
+/* Links: teal and underlined (brand guide), with the website's gold
+ * underline on hover. */
+:where(a) {
+  color: var(--cgd-ui-accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--cgd-teal) 35%, #FFFFFF);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+:where(a:hover) { text-decoration-color: var(--cgd-gold); }
 
 .cgd-sr-only {
   position: absolute;
@@ -184,70 +200,87 @@
 
 /* ================================================================ buttons */
 
+/* The website mockups have no outlined buttons: everything is a filled 4px
+ * block. Default is the teal-tint block used there for Donate, Reset Filters
+ * and Expand. */
 .cgd-btn {
+  --cgd-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10' viewBox='0 0 14 10'%3E%3Cpath d='M1 5h11M8.5 1.5L12 5l-3.5 3.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   height: var(--cgd-control-h);
   padding: 0 var(--cgd-space-3);
-  border: 1px solid var(--cgd-ui-border);
+  border: 0;
   border-radius: var(--cgd-radius);
-  background: var(--cgd-ui-surface);
+  background: var(--cgd-ui-tint);
   color: var(--cgd-ui-accent);
   font-size: var(--cgd-fs-md);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
-.cgd-btn:hover { border-color: var(--cgd-ui-border-hover); background: var(--cgd-ui-tint); }
+.cgd-btn:hover { background: var(--cgd-ui-tint-strong); }
 
 .cgd-btn:disabled,
 .cgd-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
 
-/* Primary: the one main action in a panel ("Add to chart", "Next"). */
+/* Primary: the one main action in a panel ("Add to chart", "Next"). The
+ * mockups' inverted teal block. */
 .cgd-btn--primary {
-  border-color: var(--cgd-ui-accent);
   background: var(--cgd-ui-accent);
   color: var(--cgd-ui-accent-text);
 }
-.cgd-btn--primary:hover { border-color: var(--cgd-teal-black); background: var(--cgd-teal-black); }
+.cgd-btn--primary:hover { background: var(--cgd-teal-black); }
 
-/* CTA: the brand's gold arrow button. For leaving the interactive — download
- * the data, read the paper — not for operating it. */
+/* CTA: the brand's gold arrow button — arrow, hairline divider, label, teal
+ * text on gold, inverting to teal on hover as in the mockups. For leaving the
+ * interactive (download the data, read the paper), not for operating it. */
 .cgd-btn--cta {
-  border-color: var(--cgd-gold);
+  padding-left: 14px;
   background: var(--cgd-gold);
-  color: var(--cgd-teal-black);
+  color: var(--cgd-teal);
+}
+.cgd-btn--cta::before {
+  content: "";
+  order: -2;
+  flex: none;
+  width: 14px;
+  height: 10px;
+  background: currentColor;
+  -webkit-mask: var(--cgd-arrow) center / contain no-repeat;
+  mask: var(--cgd-arrow) center / contain no-repeat;
 }
 .cgd-btn--cta::after {
   content: "";
-  width: 6px;
-  height: 6px;
-  border-top: 2px solid currentColor;
-  border-right: 2px solid currentColor;
-  transform: rotate(45deg);
-  margin-left: 2px;
+  order: -1;
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  margin: 8px 4px 8px 2px;
+  background: currentColor;
+  opacity: 0.2;
 }
-.cgd-btn--cta:hover { border-color: #F2A20F; background: #F2A20F; }
+.cgd-btn--cta:hover { background: var(--cgd-teal); color: #FFFFFF; }
+.cgd-btn--cta:hover::before { background: var(--cgd-gold); }
 
-/* Quiet: secondary actions that should not compete — Reset, Clear, Cancel. */
+/* Quiet: tertiary actions that should barely register — Cancel, Clear. */
 .cgd-btn--quiet {
-  border-color: transparent;
   background: transparent;
   padding-inline: var(--cgd-space-2);
 }
-.cgd-btn--quiet:hover { border-color: transparent; background: var(--cgd-ui-tint); }
+.cgd-btn--quiet:hover { background: var(--cgd-ui-tint); }
 
 .cgd-btn--sm {
   height: var(--cgd-control-h-inner);
   padding-inline: var(--cgd-space-2);
   font-size: var(--cgd-fs-sm);
 }
+.cgd-btn--cta.cgd-btn--sm::after { margin-block: 6px; }
 
 /* Square icon button (fullscreen, close, pager). Give it an aria-label. */
 .cgd-btn--icon {
@@ -256,6 +289,28 @@
 }
 .cgd-btn--icon.cgd-btn--sm { width: var(--cgd-control-h-inner); }
 .cgd-btn svg { width: 16px; height: 16px; flex: none; }
+
+/* Accent link: the gold arrow square beside a text link ("All Research",
+ * "Learn about our mission"). A link, not a button: use it on <a>. */
+.cgd-accent-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--cgd-ui-accent);
+  font-size: var(--cgd-fs-md);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cgd-accent-link::before {
+  content: "";
+  flex: none;
+  width: var(--cgd-control-h);
+  height: var(--cgd-control-h);
+  border-radius: var(--cgd-radius);
+  background: var(--cgd-gold) center / 14px 10px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10' viewBox='0 0 14 10'%3E%3Cpath d='M1 5h11M8.5 1.5L12 5l-3.5 3.5' fill='none' stroke='%230B4C5B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  transition: background-color 0.12s ease;
+}
+.cgd-accent-link:hover { text-decoration: underline; text-decoration-color: var(--cgd-gold); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
 /* ============================================================ segmented */
 
@@ -270,7 +325,7 @@
   min-height: var(--cgd-control-h);
   padding: 3px;
   border: 1px solid var(--cgd-ui-divider);
-  border-radius: calc(var(--cgd-control-h) / 2);
+  border-radius: var(--cgd-radius);
   background: var(--cgd-ui-surface);
 }
 
@@ -295,7 +350,7 @@
   width: 100%;
   height: var(--cgd-control-h-inner);
   padding: 0 10px;
-  border-radius: var(--cgd-radius-pill);
+  border-radius: var(--cgd-radius-sm);
   color: var(--cgd-ui-text-muted);
   font-size: var(--cgd-fs-md);
   line-height: 1;
@@ -350,15 +405,18 @@
 .cgd-select:disabled,
 .cgd-input:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* We draw the chevron so every browser shows the same one. */
+/* We draw the chevron so every browser shows the same one: teal, behind a
+ * hairline divider, as on the website's "Sort by" select. */
 .cgd-select {
   appearance: none;
   -webkit-appearance: none;
-  padding-right: 30px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23394649' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  padding-right: 40px;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230B4C5B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
+    linear-gradient(rgba(11, 76, 91, 0.2), rgba(11, 76, 91, 0.2));
   background-repeat: no-repeat;
-  background-position: right 11px center;
-  background-size: 12px 8px;
+  background-position: right 11px center, right 32px center;
+  background-size: 12px 8px, 1px 60%;
   cursor: pointer;
   text-overflow: ellipsis;
 }
@@ -492,8 +550,10 @@
 
 /* ======================================================= checkbox / radio */
 
-/* Native controls tinted with accent-color: correct in every browser and in
- * forced-colours mode, with no custom drawing to go wrong. */
+/* Square box, and a filled teal square when checked, as in the website's
+ * filter lists; radios are the round equivalent. Drawn with appearance:none
+ * on the real input, so keyboard, labels and form behaviour are native.
+ * Forced-colours mode falls back to the system control. */
 .cgd-check {
   display: inline-flex;
   align-items: flex-start;
@@ -504,13 +564,35 @@
 }
 
 .cgd-check input {
+  appearance: none;
+  -webkit-appearance: none;
   flex: none;
   width: 16px;
   height: 16px;
-  margin: 1px 0 0;
-  accent-color: var(--cgd-ui-accent);
+  margin: 0;
+  border: 1.5px solid var(--cgd-teal-black);
+  border-radius: 0;
+  background: #FFFFFF;
   cursor: pointer;
+  transition: background-color 0.1s ease, box-shadow 0.1s ease;
 }
+.cgd-check input[type="radio"] { border-radius: 50%; }
+.cgd-check input:checked {
+  border-color: var(--cgd-ui-accent);
+  background: var(--cgd-ui-accent);
+  box-shadow: inset 0 0 0 3px #FFFFFF;
+}
+.cgd-check input:indeterminate {
+  background: linear-gradient(var(--cgd-ui-accent), var(--cgd-ui-accent)) center / 8px 2px no-repeat #FFFFFF;
+}
+.cgd-check input:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (forced-colors: active) {
+  .cgd-check input { appearance: auto; -webkit-appearance: auto; }
+}
+
+/* Optional count after a label: "Topics (23)". */
+.cgd-count { color: var(--cgd-ui-text-muted); font-variant-numeric: tabular-nums; }
 
 /* A vertical list of checks (map layers, datasets). */
 .cgd-check-list {
@@ -718,7 +800,7 @@
 button.cgd-legend__item {
   padding: 0 9px;
   border: 1px solid transparent;
-  border-radius: var(--cgd-radius-pill);
+  border-radius: var(--cgd-radius);
   background: transparent;
   color: var(--cgd-ui-text-muted);
   font-size: var(--cgd-fs-xs);
@@ -727,7 +809,7 @@ button.cgd-legend__item {
 }
 button.cgd-legend__item:hover { background: var(--cgd-ui-tint); }
 button.cgd-legend__item[aria-pressed="true"] {
-  border-color: rgba(11, 76, 91, 0.18);
+  border-color: transparent;
   background: var(--cgd-ui-tint);
   color: var(--cgd-ui-accent);
   font-weight: 600;
@@ -886,38 +968,54 @@ button.cgd-legend__item[aria-pressed="false"] .cgd-swatch {
 
 /* ============================================================ disclosure */
 
-/* "View the data", "How to read this chart", "What will this preset change?" */
+/* "View the data", "How to read this chart", filter groups. Rows separated
+ * by hairlines with the chevron on the right, as in the website's filter
+ * sidebar ("Experts (24)", "Topics (23)"). Stack several and they read as an
+ * accordion. */
 .cgd-details {
-  border-top: 1px solid var(--cgd-ui-divider);
+  border-bottom: 1px solid var(--cgd-ui-hairline);
 }
+.cgd-details:first-of-type,
+:not(.cgd-details) + .cgd-details { border-top: 1px solid var(--cgd-ui-hairline); }
 .cgd-details > summary {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: var(--cgd-control-h);
-  color: var(--cgd-ui-accent);
+  gap: 6px;
+  min-height: 44px;
+  color: var(--cgd-ui-text);
   font-size: var(--cgd-fs-md);
   font-weight: 600;
   list-style: none;
   cursor: pointer;
 }
 .cgd-details > summary::-webkit-details-marker { display: none; }
-.cgd-details > summary::before {
+.cgd-details > summary::after {
   content: "";
   flex: none;
-  width: 6px;
-  height: 6px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(-45deg);
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 4px auto;
+  border-right: 2px solid var(--cgd-ui-accent);
+  border-bottom: 2px solid var(--cgd-ui-accent);
+  transform: rotate(45deg);
   transition: transform 0.15s ease;
 }
-.cgd-details[open] > summary::before { transform: rotate(45deg) translate(-1px, -1px); }
-.cgd-details > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cgd-details[open] > summary::after { transform: translateY(4px) rotate(225deg); }
+.cgd-details > summary:hover { color: var(--cgd-ui-accent); }
 .cgd-details__body {
-  padding: 0 0 var(--cgd-space-3) 14px;
+  padding: 0 0 var(--cgd-space-3);
   font-size: var(--cgd-fs-sm);
   line-height: 1.45;
+}
+
+/* Long option lists inside a filter group scroll with a thin bar, as in the
+ * website's Topics list. */
+.cgd-scroll-list {
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: var(--cgd-space-2);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(26, 39, 42, 0.55) rgba(26, 39, 42, 0.1);
 }
 
 /* ================================================================= table */
@@ -941,17 +1039,123 @@ button.cgd-legend__item[aria-pressed="false"] .cgd-swatch {
 }
 .cgd-table th,
 .cgd-table td {
-  padding: 6px 10px 6px 0;
-  border-bottom: 1px solid var(--cgd-ui-divider);
+  padding: 7px 12px;
   text-align: left;
   vertical-align: baseline;
 }
+/* Teal header and teal-tint zebra rows, no rules: the website's table style. */
 .cgd-table thead th {
-  color: var(--cgd-ui-heading);
-  font-weight: 600;
-  border-bottom-color: var(--cgd-teal-gray);
+  background: var(--cgd-teal);
+  color: #FFFFFF;
+  font-weight: 700;
 }
+.cgd-table tbody tr:nth-child(odd) { background: var(--cgd-ui-tint); }
+.cgd-table tbody th { font-weight: 700; }
 .cgd-table .cgd-num { text-align: right; }
+
+/* ============================================================ chips */
+
+/* Active filters the reader can remove one at a time: selected countries,
+ * datasets, "Op-Eds". Teal block with an x, as in the website's filter
+ * sidebar. Each chip is a button whose aria-label says what it removes. */
+.cgd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cgd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--cgd-radius);
+  background: var(--cgd-ui-accent);
+  color: #FFFFFF;
+  font-size: var(--cgd-fs-sm);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.cgd-chip::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background:
+    linear-gradient(45deg, transparent calc(50% - 0.75px), currentColor calc(50% - 0.75px), currentColor calc(50% + 0.75px), transparent calc(50% + 0.75px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.75px), currentColor calc(50% - 0.75px), currentColor calc(50% + 0.75px), transparent calc(50% + 0.75px));
+}
+.cgd-chip:hover { background: var(--cgd-teal-black); }
+
+/* ============================================================ pagination */
+
+/* Previous / numbered pages / next. The current page carries the gold bar
+ * the website uses for "you are here". */
+.cgd-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cgd-space-3);
+  font-size: var(--cgd-fs-md);
+  font-weight: 600;
+}
+.cgd-pager__pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cgd-pager button,
+.cgd-pager a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 28px;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--cgd-radius);
+  background: transparent;
+  color: var(--cgd-ui-accent);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cgd-pager button:hover,
+.cgd-pager a:hover { background: var(--cgd-ui-tint); }
+.cgd-pager [aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 14px;
+  height: 4px;
+  transform: translateX(-50%);
+  background: var(--cgd-gold);
+}
+.cgd-pager :disabled,
+.cgd-pager [aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; background: transparent; }
+.cgd-pager__prev::before,
+.cgd-pager__next::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+}
+.cgd-pager__prev::before { transform: rotate(45deg); }
+.cgd-pager__next::after { transform: rotate(-135deg); }
 
 /* ========================================================= stats + notes */
 
@@ -1046,3 +1250,30 @@ button.cgd-legend__item[aria-pressed="false"] .cgd-swatch {
   line-height: 1.15;
   letter-spacing: -0.01em;
 }
+
+/* Kicker: the website's small uppercase label for a category or type
+ * ("PUBLICATION", "BLOG POST"). For classifying content, not for labelling
+ * controls; control labels stay sentence case (.cgd-label). */
+.cgd-kicker {
+  display: block;
+  margin: 0 0 4px;
+  color: var(--cgd-teal-black);
+  font-size: var(--cgd-fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.075em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+/* A key finding set apart from the chart, on the website's 5% teal panel. */
+.cgd-callout {
+  margin: var(--cgd-space-3) 0;
+  padding: var(--cgd-space-4) var(--cgd-space-5);
+  border-radius: 0;
+  background: var(--cgd-ui-tint-faint);
+  color: var(--cgd-ui-heading);
+  font-size: var(--cgd-fs-lg);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
