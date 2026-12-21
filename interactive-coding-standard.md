@@ -157,7 +157,9 @@ Each message your interactive sends must be a flat object with:
 - `type: 'cgd-iframe-resize'` — the discriminator the parent listener filters on.
 - `height` — the content height in CSS pixels, as a finite positive number.
 
-Send it to the target origin `https://www.cgdev.org` (the same parent origin used for analytics postMessages in `analytics-tracking-standard.md`). The parent listener only accepts messages from CGD's hosting platforms (GitHub Pages and Cloudflare Workers), so the interactive must be served from one of those origins for resizing to work in production.
+Send it with the target origin `'*'`, so resizing works wherever the parent listener is installed: cgdev.org and also the dev and test sites. This is safe because the payload is only a height, which is not sensitive. Security is enforced on the receiving side instead: the parent listener only accepts messages from CGD's hosting platforms (GitHub Pages and Cloudflare Workers), so the interactive must be served from one of those origins for resizing to work.
+
+This differs from the analytics postMessages in `analytics-tracking-standard.md`, which **must** keep the target origin `https://www.cgdev.org`: those messages describe what users did, and that data should not reach any other site that embeds the interactive.
 
 #### Embed-side implementation
 
@@ -166,7 +168,9 @@ Include this script in every embedded interactive. It reports the height once af
 ```html
 <script>
 (function () {
-  var PARENT_ORIGIN = 'https://www.cgdev.org';
+  // '*' is intentional: the payload is only a height, and the parent listener
+  // validates our origin. Do NOT copy this to analytics postMessages.
+  var PARENT_ORIGIN = '*';
   var lastHeight = -1;
 
   function measure() {
@@ -205,7 +209,7 @@ Key implementation notes:
 - **Keep margin and padding off the root.** Per the embedding defaults above, the root element should have no outer margin. A top or bottom margin on `<body>` (or a margin that collapses through it) is not always included in the measured height and can cause slight clipping. Use padding inside a wrapper element if you need internal spacing.
 - **The `lastHeight` guard** suppresses duplicate messages when the measured height has not changed, including the no-op resize events the `ResizeObserver` fires after the parent applies the new height.
 - **`ResizeObserver` is the primary trigger.** It covers viewport changes and any DOM/content change that affects height, so you usually do not need to call `report()` manually after interactions. If a height change happens entirely outside the observed box, call `report()` directly after it.
-- **Local testing.** `postMessage` only delivers to `https://www.cgdev.org`, so resizing will not visibly work against a `localhost` parent. To test the message flow locally, temporarily change `PARENT_ORIGIN` to `'*'` (never ship this), or log the outgoing payload and confirm it is a flat object with `type: 'cgd-iframe-resize'` and a sane numeric `height`.
+- **Local and dev/test testing.** Because the target origin is `'*'`, the message reaches any parent page. Resizing works on the CGD dev and test sites if they run the parent listener and the interactive is served from an allowed origin. Against a `localhost` interactive, the parent listener will reject the message (and log a console warning), so log the outgoing payload instead and confirm it is a flat object with `type: 'cgd-iframe-resize'` and a sane numeric `height`.
 
 #### Parent-side listener (reference — already deployed on cgdev.org)
 
